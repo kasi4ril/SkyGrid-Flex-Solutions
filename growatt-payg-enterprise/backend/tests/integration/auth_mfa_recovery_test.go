@@ -7,9 +7,9 @@ import (
 	"net/http/httptest"
 	"testing"
 
-	"github.com/SkyGrid-Flex-Solutions/growatt-payg-enterprise/backend/internal/transport/http/handlers"
 	"github.com/SkyGrid-Flex-Solutions/growatt-payg-enterprise/backend/internal/domain"
 	"github.com/SkyGrid-Flex-Solutions/growatt-payg-enterprise/backend/internal/service"
+	"github.com/SkyGrid-Flex-Solutions/growatt-payg-enterprise/backend/internal/transport/http/handlers"
 )
 
 func TestAuth_MFA_And_ResendFlow(t *testing.T) {
@@ -197,30 +197,58 @@ func TestAuth_ForgotPassword_And_Reset(t *testing.T) {
 func TestCustomer_Registration_And_MFALogin(t *testing.T) {
 	h := setupTestHarness(t)
 	calculator := service.NewSizingCalculatorService()
-	showroomHandler := handlers.NewPublicShowroomHandler(calculator, h.repo, h.authService)
+	signupSvc := service.NewSignupService("development")
+	customers := service.NewCustomerService(nil)
+	showroomHandler := handlers.NewPublicShowroomHandler(calculator, h.repo, h.authService, signupSvc, customers)
 
 	custEmail := "fatima.solar@gmail.com"
 	custPassword := "FatimaSolar2026!"
 	custPhone := "+2348039988776"
 
+	// Signup step 1: NIN + phone OTP dispatch
+	otpBody, _ := json.Marshal(map[string]any{"nin": "11223344556", "phone": custPhone})
+	req := httptest.NewRequest(http.MethodPost, "/api/v1/public/signup/send-otp", bytes.NewReader(otpBody))
+	w := httptest.NewRecorder()
+	showroomHandler.HandleSignupSendOTP(w, req)
+	if w.Code != http.StatusOK {
+		t.Fatalf("expected 200 on send-otp, got %d: %s", w.Code, w.Body.String())
+	}
+	var otpResp map[string]any
+	_ = json.NewDecoder(w.Body).Decode(&otpResp)
+	signupID, _ := otpResp["signup_id"].(string)
+	devCode, _ := otpResp["dev_code"].(string)
+
+	// Signup step 2: verify phone OTP
+	verifyBody, _ := json.Marshal(map[string]any{"signup_id": signupID, "code": devCode})
+	req = httptest.NewRequest(http.MethodPost, "/api/v1/public/signup/verify-otp", bytes.NewReader(verifyBody))
+	w = httptest.NewRecorder()
+	showroomHandler.HandleSignupVerifyOTP(w, req)
+	if w.Code != http.StatusOK {
+		t.Fatalf("expected 200 on verify-otp, got %d: %s", w.Code, w.Body.String())
+	}
+	var verifyResp map[string]any
+	_ = json.NewDecoder(w.Body).Decode(&verifyResp)
+	otpToken, _ := verifyResp["otp_verification_token"].(string)
+
 	regPayload := map[string]any{
-		"nin":                 "11223344556",
-		"first_name":          "Fatima",
-		"last_name":           "Aliyu",
-		"email":               custEmail,
-		"phone":               custPhone,
-		"password":            custPassword,
-		"state_region":        "Abuja FCT",
-		"street_address":      "Plot 123 Maitama District",
-		"package_code":        "PKG-RES-5KVA",
-		"package_name":        "Urban Elite 5kVA / 10kWh",
-		"down_payment_ngn":    "450000",
-		"monthly_installment": "95000",
-		"total_asset_cost":    "3870000",
+		"nin":                    "11223344556",
+		"first_name":             "Fatima",
+		"last_name":              "Aliyu",
+		"email":                  custEmail,
+		"phone":                  custPhone,
+		"password":               custPassword,
+		"otp_verification_token": otpToken,
+		"state_region":           "Abuja FCT",
+		"street_address":         "Plot 123 Maitama District",
+		"package_code":           "PKG-RES-5KVA",
+		"package_name":           "Urban Elite 5kVA / 10kWh",
+		"down_payment_ngn":       "450000",
+		"monthly_installment":    "95000",
+		"total_asset_cost":       "3870000",
 	}
 	body, _ := json.Marshal(regPayload)
-	req := httptest.NewRequest(http.MethodPost, "/api/v1/public/register-customer", bytes.NewReader(body))
-	w := httptest.NewRecorder()
+	req = httptest.NewRequest(http.MethodPost, "/api/v1/public/register-customer", bytes.NewReader(body))
+	w = httptest.NewRecorder()
 	showroomHandler.HandleRegisterCustomer(w, req)
 
 	if w.Code != http.StatusCreated {

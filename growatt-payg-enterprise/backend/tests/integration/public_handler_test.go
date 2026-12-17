@@ -7,35 +7,70 @@ import (
 	"net/http/httptest"
 	"testing"
 
-	"github.com/SkyGrid-Flex-Solutions/growatt-payg-enterprise/backend/internal/transport/http/handlers"
+	"github.com/SkyGrid-Flex-Solutions/growatt-payg-enterprise/backend/internal/domain"
 	"github.com/SkyGrid-Flex-Solutions/growatt-payg-enterprise/backend/internal/service"
+	"github.com/SkyGrid-Flex-Solutions/growatt-payg-enterprise/backend/internal/transport/http/handlers"
 )
 
 func TestPublicShowroomHandler_RegisterCustomer(t *testing.T) {
 	calculator := service.NewSizingCalculatorService()
-	h := handlers.NewPublicShowroomHandler(calculator)
+	customers := service.NewCustomerService(nil)
+	signup := service.NewSignupService("development")
+	h := handlers.NewPublicShowroomHandler(calculator, signup, customers)
 
-	payload := map[string]any{
-		"nin":                 "11223344556",
-		"first_name":          "Fatima",
-		"last_name":           "Bello",
-		"phone":               "08031234567",
-		"email":               "f.bello@example.com",
-		"state_region":        "Abuja FCT",
-		"street_address":      "Plot 14 Gana St, Maitama",
-		"gps_lat":             9.0765,
-		"gps_lng":             7.3986,
-		"package_name":        "5.4 kWp Executive Solar Home",
-		"down_payment_ngn":    "₦1,890,000",
-		"monthly_installment": "₦175,000",
-		"total_asset_cost":    "₦6,300,000",
+	// Step 1: NIN lookup + phone OTP dispatch
+	otpBody, _ := json.Marshal(map[string]any{"nin": "11223344556", "phone": "08031234567"})
+	req := httptest.NewRequest(http.MethodPost, "/api/v1/public/signup/send-otp", bytes.NewReader(otpBody))
+	w := httptest.NewRecorder()
+	h.HandleSignupSendOTP(w, req)
+	if w.Code != http.StatusOK {
+		t.Fatalf("expected 200 OK on send-otp, got %d: %s", w.Code, w.Body.String())
+	}
+	var otpResp map[string]any
+	_ = json.NewDecoder(w.Body).Decode(&otpResp)
+	signupID, _ := otpResp["signup_id"].(string)
+	devCode, _ := otpResp["dev_code"].(string)
+	if signupID == "" || devCode == "" {
+		t.Fatalf("expected signup_id and dev_code, got %v", otpResp)
 	}
 
-	body, _ := json.Marshal(payload)
-	req := httptest.NewRequest(http.MethodPost, "/api/v1/public/register-customer", bytes.NewReader(body))
-	req.Header.Set("Content-Type", "application/json")
-	w := httptest.NewRecorder()
+	// Step 2: Verify phone OTP — returns a short-lived verification token
+	verifyBody, _ := json.Marshal(map[string]any{"signup_id": signupID, "code": devCode})
+	req = httptest.NewRequest(http.MethodPost, "/api/v1/public/signup/verify-otp", bytes.NewReader(verifyBody))
+	w = httptest.NewRecorder()
+	h.HandleSignupVerifyOTP(w, req)
+	if w.Code != http.StatusOK {
+		t.Fatalf("expected 200 OK on verify-otp, got %d: %s", w.Code, w.Body.String())
+	}
+	var verifyResp map[string]any
+	_ = json.NewDecoder(w.Body).Decode(&verifyResp)
+	otpToken, _ := verifyResp["otp_verification_token"].(string)
+	if otpToken == "" {
+		t.Fatalf("expected otp_verification_token, got %v", verifyResp)
+	}
 
+	// Step 3: Register the customer with the OTP token
+	payload := map[string]any{
+		"nin":                    "11223344556",
+		"first_name":             "Fatima",
+		"last_name":              "Bello",
+		"phone":                  "08031234567",
+		"email":                  "f.bello@example.com",
+		"password":               "SecurePass2026!",
+		"otp_verification_token": otpToken,
+		"state_region":           "Abuja FCT",
+		"street_address":         "Plot 14 Gana St, Maitama",
+		"gps_lat":                9.0765,
+		"gps_lng":                7.3986,
+		"package_name":           "5.4 kWp Executive Solar Home",
+		"down_payment_ngn":       "₦1,890,000",
+		"monthly_installment":    "₦175,000",
+		"total_asset_cost":       "₦6,300,000",
+	}
+	body, _ := json.Marshal(payload)
+	req = httptest.NewRequest(http.MethodPost, "/api/v1/public/register-customer", bytes.NewReader(body))
+	req.Header.Set("Content-Type", "application/json")
+	w = httptest.NewRecorder()
 	h.HandleRegisterCustomer(w, req)
 
 	if w.Code != http.StatusCreated {
@@ -50,12 +85,41 @@ func TestPublicShowroomHandler_RegisterCustomer(t *testing.T) {
 	if res["status"] != "success" {
 		t.Errorf("expected status 'success', got %v", res["status"])
 	}
-	if res["full_name"] != "Fatima Bello" {
-		t.Errorf("expected full_name 'Fatima Bello', got %v", res["full_name"])
+	// Identity comes from the NIMC record for NIN 11223344556.
+	if res["full_name"] != "Babatunde Ifeanyi Adeyemi" {
+		t.Errorf("expected NIMC full_name, got %v", res["full_name"])
 	}
-	dva, ok := res["dva"].(map[string]any)
-	if !ok || dva["account_number"] == nil {
-		t.Errorf("expected valid DVA account number, got %v", dva)
+	// No wallet / DVA is created at signup — it is gated behind KYC + liveness.
+	if res["wallet_provisioned"] != false {
+		t.Errorf("expected wallet_provisioned=false at signup, got %v", res["wallet_provisioned"])
+	}
+	if dva, ok := res["dva"]; ok && dva != nil {
+		t.Errorf("expected no DVA at signup, got %v", dva)
+	}
+	if res["kyc_status"] != string(domain.KYCStatusNotStarted) {
+		t.Errorf("expected kyc_status NOT_STARTED, got %v", res["kyc_status"])
+	}
+}
+
+func TestPublicShowroomHandler_RegisterCustomer_RequiresOTP(t *testing.T) {
+	calculator := service.NewSizingCalculatorService()
+	h := handlers.NewPublicShowroomHandler(calculator)
+
+	payload := map[string]any{
+		"nin":        "11223344556",
+		"first_name": "Fatima",
+		"last_name":  "Bello",
+		"phone":      "08031234567",
+		"email":      "no.otp@example.com",
+		"password":   "SecurePass2026!",
+	}
+	body, _ := json.Marshal(payload)
+	req := httptest.NewRequest(http.MethodPost, "/api/v1/public/register-customer", bytes.NewReader(body))
+	w := httptest.NewRecorder()
+	h.HandleRegisterCustomer(w, req)
+
+	if w.Code != http.StatusBadRequest {
+		t.Fatalf("expected 400 when OTP verification token is missing, got %d: %s", w.Code, w.Body.String())
 	}
 }
 
@@ -96,4 +160,3 @@ func TestPublicShowroomHandler_VerifyNIN(t *testing.T) {
 		t.Errorf("expected 400 Bad Request for short NIN, got %d", badW.Code)
 	}
 }
-
