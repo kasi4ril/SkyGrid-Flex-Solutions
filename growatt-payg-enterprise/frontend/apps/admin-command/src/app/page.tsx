@@ -1,6 +1,6 @@
 /**
  * @fileoverview Executive Admin Command Center, Enterprise IAM, 6-Tab ERP Operations Console & GIS Watchtower
- * Application: web-suite/apps/admin-command
+ * Application: frontend/apps/admin-command
  */
 
 'use client';

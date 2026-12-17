@@ -3,7 +3,7 @@
 /**
  * @fileoverview Customer Account Portal with Full Unified Energy, Financial & Forecast Storytelling Suite
  * Professional Landing Page Dashboard with Fixed Header, Static Left Navigation Pane & Live GPS Auto-Detect
- * Path: web-suite/apps/customer-portal/src/app/page.tsx
+ * Path: frontend/apps/customer-portal/src/app/page.tsx
  */
 
 import React, { useState, useEffect } from 'react';

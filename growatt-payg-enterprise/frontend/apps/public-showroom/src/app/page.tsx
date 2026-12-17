@@ -2,7 +2,7 @@
 
 /**
  * @fileoverview Global-Standard Public Marketing Landing Page & Progressive-Disclosure Solar Showroom
- * Application: web-suite/apps/public-showroom/src/app/page.tsx
+ * Application: frontend/apps/public-showroom/src/app/page.tsx
  *
  * UX & Engineering Architecture:
  * 1. Primary Layer (Conversion-First): Highlights Monthly Net Naira Savings (Generator + Band A DisCo
@@ -18,8 +18,8 @@
 
 import React, { useState, useMemo, useEffect } from 'react';
 import { EnergyAnalyticsSuite } from './EnergyAnalyticsSuite';
-import { UnifiedHeader, ChatDrawer, UserPersona } from '../../packages/ui-kit/src';
-import EnterpriseNavbar from './components/EnterpriseNavbar';
+import { UnifiedHeader, ChatDrawer, UserPersona } from '@skygrid/ui-kit';
+import EnterpriseNavbar from '../components/EnterpriseNavbar';
 
 // Regional solar irradiance data across Nigerian geographical belts
 const NIGERIAN_STATES = [
