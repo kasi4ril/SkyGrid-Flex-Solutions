@@ -4,27 +4,27 @@
   {{template "head" .}}
 </head>
 <body class="selection:bg-brand-amber selection:text-brand-dark antialiased min-h-screen flex flex-col">
-  {{if and (ne .Path "/login") (ne .Path "/login.html")}}
+  {{if and (ne .Path "/login") (ne .Path "/login.html") (ne .Path "/signup") (ne .Path "/signup.html")}}
     {{template "navbar" .}}
   {{end}}
 
   {{template "content" .}}
 
-  {{if and (ne .Path "/login") (ne .Path "/login.html")}}
+  {{if and (ne .Path "/login") (ne .Path "/login.html") (ne .Path "/signup") (ne .Path "/signup.html")}}
     {{template "footer" .}}
+
+    <!-- Modals & Dialogs -->
+    {{template "modal_package" .}}
+    {{template "modal_audit" .}}
+    {{template "modal_signup" .}}
+    {{template "modal_customer_portal" .}}
+    {{template "modal_staff" .}}
+    {{template "modal_admin_portal" .}}
+    {{template "modal_auth" .}}
+
+    <!-- JavaScript Application Logic -->
+    <script src="/static/js/app.js"></script>
   {{end}}
-
-  <!-- Modals & Dialogs -->
-  {{template "modal_package" .}}
-  {{template "modal_audit" .}}
-  {{template "modal_signup" .}}
-  {{template "modal_customer_portal" .}}
-  {{template "modal_staff" .}}
-  {{template "modal_admin_portal" .}}
-  {{template "modal_auth" .}}
-
-  <!-- JavaScript Application Logic -->
-  <script src="/static/js/app.js"></script>
 </body>
 </html>
 {{end}}

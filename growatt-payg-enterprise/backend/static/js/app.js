@@ -1252,9 +1252,23 @@
       document.getElementById('pMetricLoad').innerHTML = `${p.load_watts.replace('W', '')} <span class="text-xs font-normal">W</span>`;
       document.getElementById('pMetricTemp').innerHTML = `${p.temp_c.replace('°C', '')} <span class="text-xs font-normal">°C</span>`;
 
-      document.getElementById('pDvaNumber').textContent = p.dva_account;
-      document.getElementById('pDvaName').textContent = p.dva_name;
-      document.getElementById('pMonthlyAmount').textContent = p.monthly_ngn;
+      // Wallet/DVA is gated behind KYC (with liveness). Existing seeded demo
+      // profiles are treated as KYC-verified; new signups start unverified.
+      const walletReady = p.kyc_status === 'VERIFIED' || (p.kyc_status === undefined && !!p.dva_account);
+      const kycGate = document.getElementById('portalKycGate');
+      const dvaCard = document.getElementById('portalDvaCard');
+      if (kycGate) kycGate.style.display = walletReady ? 'none' : 'block';
+      if (dvaCard) dvaCard.style.display = walletReady ? 'block' : 'none';
+      const kycBadge = document.getElementById('portalKycStatusBadge');
+      if (kycBadge) kycBadge.textContent = 'KYC: ' + (p.kyc_status || 'NOT_STARTED').replace('_', ' ');
+      if (walletReady) {
+        document.getElementById('pDvaNumber').textContent = p.dva_account || '—';
+        document.getElementById('pDvaName').textContent = p.dva_name || ('SkyGrid / ' + (p.name || ''));
+      } else {
+        document.getElementById('pDvaNumber').textContent = 'Locked — complete KYC';
+        document.getElementById('pDvaName').textContent = 'Provisioned after KYC + liveness';
+      }
+      document.getElementById('pMonthlyAmount').textContent = p.monthly_ngn || '—';
       document.getElementById('pStsToken').textContent = p.sts_token;
       document.getElementById('pEquityStatus').textContent = p.equity_text;
       document.getElementById('pEquityBar').style.width = p.equity_pct;
@@ -1762,6 +1776,57 @@
       document.getElementById('portalDaysLeft').textContent = p.days_left + ' Days';
       document.getElementById('pStsToken').textContent = p.sts_token;
       showToast(`✓ Moniepoint Transfer Confirmed: +30 Days Added (${p.days_left} Days Total). STS Token Issued.`);
+    }
+
+    async function handlePortalCompleteKYC(event) {
+      if (event && event.preventDefault) event.preventDefault();
+      const p = CUSTOMER_PROFILES[activeProfileKey];
+      const msgEl = document.getElementById('portalKycFormMsg');
+      const btn = document.getElementById('portalKycSubmitBtn');
+      const bvn = (document.getElementById('portalKycBVN')?.value || '').replace(/\D/g, '');
+      const liveness = !!document.getElementById('portalKycLiveness')?.checked;
+
+      if (!p || !p.customer_id) {
+        if (msgEl) msgEl.textContent = 'KYC can only be completed for a registered customer account.';
+        return;
+      }
+      if (bvn.length !== 11 || !liveness) {
+        if (msgEl) msgEl.textContent = 'Enter an 11-digit BVN and confirm the liveness validation.';
+        return;
+      }
+
+      if (btn) { btn.disabled = true; btn.textContent = 'Verifying KYC + Liveness…'; }
+      if (msgEl) msgEl.textContent = '';
+      try {
+        const resp = await fetch('/api/v1/customers/' + encodeURIComponent(p.customer_id) + '/kyc', {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({
+            bvn: bvn,
+            liveness_verified: true,
+            liveness_confidence_pct: 98.6,
+            liveness_video_ref: 'LIVE-' + Date.now()
+          })
+        });
+        const data = await resp.json().catch(() => ({}));
+        if (!resp.ok) throw new Error(data.message || data.error || 'KYC verification failed');
+        p.kyc_status = 'VERIFIED';
+        p.wallet = data.wallet || null;
+        p.dva_account = (data.wallet && data.wallet.account_number) || p.dva_account || '';
+        p.dva_name = (data.wallet && data.wallet.account_name) || ('SkyGrid / ' + (p.name || ''));
+        // Persist updated profile
+        try {
+          const stored = JSON.parse(localStorage.getItem('skygrid_registered_customers') || '{}');
+          stored[activeProfileKey] = p;
+          localStorage.setItem('skygrid_registered_customers', JSON.stringify(stored));
+        } catch (e) {}
+        loadCustomerPortal(activeProfileKey);
+        showToast('✓ KYC verified with liveness. Wallet virtual account provisioned.');
+      } catch (ex) {
+        if (msgEl) msgEl.textContent = ex.message || 'KYC verification failed.';
+      } finally {
+        if (btn) { btn.disabled = false; btn.textContent = 'Complete KYC & Provision Wallet'; }
+      }
     }
 
     function copyToClipboard(text, message) {
@@ -2943,7 +3008,9 @@
         console.warn('Backend API registration fallback to local synthesis:', err);
       }
 
-      const randomDVA = (apiData && apiData.dva && apiData.dva.account_number) ? apiData.dva.account_number : '9820' + Math.floor(100000 + Math.random() * 900000);
+      // No Dedicated Virtual Account is created at signup — the wallet is
+      // provisioned only after KYC (including liveness) is completed.
+      const randomDVA = '';
       const deviceId = (apiData && apiData.device_id) ? apiData.device_id : `DEV-${Math.random().toString(36).substring(2,6).toUpperCase()}-GROWATT-${Math.floor(10000+Math.random()*90000)}`;
       const contractId = (apiData && apiData.contract_id) ? apiData.contract_id : `CTR-${stateVal.substring(0,3).toUpperCase()}-2026-${Math.floor(100+Math.random()*900)}`;
       const stsToken = (apiData && apiData.package && apiData.package.sts_token) ? apiData.package.sts_token : '4820 - 9912 - 3840 - 1109 - 7104';
@@ -2983,8 +3050,12 @@
         batt_detail: '10.24 kWh • 53.2V • 28°C',
         load_watts: '1,200 W',
         temp_c: '36.8 °C',
-        dva_account: randomDVA,
-        dva_name: `SkyGrid / ${fullName}`,
+        customer_id: (apiData && apiData.customer_id) ? apiData.customer_id : ('CUST-NG-' + Math.random().toString(36).substring(2, 10).toUpperCase()),
+        kyc_status: (apiData && apiData.kyc_status) ? apiData.kyc_status : 'NOT_STARTED',
+        wallet: null,
+        wallet_provisioned: false,
+        dva_account: '',
+        dva_name: '',
         sts_token: stsToken,
         equity_text: 'Month 1 of 36 (30% Equity Owned via Down Payment)',
         equity_pct: '30%',
@@ -3059,7 +3130,7 @@
           name: fullName,
           phone: phone,
           email: email,
-          dva: randomDVA,
+          dva: '', 
           gps_lat: latVal,
           gps_lng: lngVal,
           site_address: addressVal,
@@ -3068,9 +3139,9 @@
         };
 
         submitBtn.disabled = false;
-        submitBtn.innerHTML = '<i data-lucide="check-circle" class="w-5 h-5"></i><span>Complete Registration & Provision Dedicated Virtual Account</span>';
+        submitBtn.innerHTML = '<i data-lucide="check-circle" class="w-5 h-5"></i><span>Complete Registration (Wallet unlocks after KYC)</span>';
         if (window.lucide) lucide.createIcons();
-        showToast('🎉 Customer account verified & DVA provisioned successfully!');
+        showToast('🎉 Customer account created. Complete KYC with liveness to unlock your wallet.');
         const modalContainer = document.querySelector('#signUpModal > div');
         if (modalContainer) modalContainer.scrollTop = 0;
       }, 500);
@@ -4634,6 +4705,7 @@
     window.fillDevLogin = fillDevLogin;
     window.updateNavbarAuthState = updateNavbarAuthState;
     window.handlePortalSignOut = handlePortalSignOut;
+    window.handlePortalCompleteKYC = handlePortalCompleteKYC;
     window.routeCurrentSessionWorkspace = routeCurrentSessionWorkspace;
     window.handlePortalSignIn = handlePortalSignIn;
     window.autoLoginSuperAdmin = autoLoginSuperAdmin;

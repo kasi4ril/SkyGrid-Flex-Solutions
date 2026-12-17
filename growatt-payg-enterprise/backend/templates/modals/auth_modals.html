@@ -70,7 +70,7 @@
         </div>
 
         <div class="pt-2 text-center text-xs text-brand-warm/80 border-t border-white/10 flex items-center justify-between">
-          <button type="button" onclick="closeModal('signInModal'); openModal('signUpModal')" class="font-bold text-brand-teal hover:underline inline-flex items-center gap-1 cursor-pointer">
+          <button type="button" onclick="window.location.href='/signup'" class="font-bold text-brand-teal hover:underline inline-flex items-center gap-1 cursor-pointer">
             <span>✨ New Customer? Register with NIN</span> &rarr;
           </button>
           <button type="button" onclick="closeModal('signInModal'); openStaffSignInModal()" class="text-brand-amber hover:underline inline-flex items-center gap-1 cursor-pointer font-bold">
@@ -116,7 +116,7 @@
         </button>
 
         <div class="pt-2 text-center text-xs">
-          <button type="button" onclick="closeModal('forgotPasswordModal'); openModal('signInModal')" class="text-brand-warm/70 hover:text-white hover:underline cursor-pointer">
+          <button type="button" onclick="closeModal('forgotPasswordModal'); window.location.href='/login'" class="text-brand-warm/70 hover:text-white hover:underline cursor-pointer">
             &larr; Remember your password? Back to Login
           </button>
         </div>
@@ -279,7 +279,7 @@
           <button type="button" onclick="handleResendMFACode()" class="text-brand-amber hover:underline font-semibold cursor-pointer">
             🔄 Resend Code (SMS &amp; Email)
           </button>
-          <button type="button" onclick="closeModal('mfaModal'); openModal('signInModal')" class="text-brand-warm/60 hover:text-white cursor-pointer">
+          <button type="button" onclick="closeModal('mfaModal'); window.location.href='/login'" class="text-brand-warm/60 hover:text-white cursor-pointer">
             &larr; Back to Login
           </button>
         </div>

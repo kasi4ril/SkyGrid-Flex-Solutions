@@ -1,335 +1,340 @@
 {{define "content"}}
-<div class="min-h-screen w-full flex flex-col lg:flex-row bg-[#080B10] text-white selection:bg-brand-amber selection:text-brand-dark">
+<style>
+  .sky-auth-body { background: #F8FAFC !important; color: #1E293B !important; min-height: 100vh; }
+  .sky-auth-card { background: #FFFFFF; border: 1px solid #E5E7EB; border-radius: 18px; box-shadow: 0 1px 2px rgba(16,24,40,.05), 0 8px 24px rgba(16,24,40,.06); }
+  .sky-input { width: 100%; border: 1px solid #E2E8F0; border-radius: 12px; padding: 13px 16px; font-size: 15px; color: #1E293B; background: #FFFFFF; outline: none; transition: border-color .15s, box-shadow .15s, background .15s; }
+  .sky-input::placeholder { color: #94A3B8; }
+  .sky-input:focus { border-color: #1B7A3D; box-shadow: 0 0 0 3px rgba(27,122,61,.12); }
+  .sky-input.sky-input-filled { background: #EFF6FF; border-color: #DBEAFE; }
+  .sky-input-error { border-color: #EF4444 !important; background: #FEF2F2 !important; }
+  .sky-btn-green { background: #1B7A3D; color: #FFFFFF; border-radius: 9999px; font-weight: 600; font-size: 15px; padding: 13px 20px; width: 100%; transition: background .15s, transform .1s; cursor: pointer; border: none; }
+  .sky-btn-green:hover { background: #166534; }
+  .sky-btn-green:active { transform: scale(.995); }
+  .sky-btn-green:disabled { opacity: .65; cursor: not-allowed; }
+  .sky-link-green { color: #1B7A3D; font-weight: 600; text-decoration: none; }
+  .sky-link-green:hover { text-decoration: underline; }
+  .sky-btn-ghost { background: transparent; border: none; color: #64748B; font-size: 14px; cursor: pointer; padding: 0; }
+  .sky-btn-ghost:hover { color: #1B7A3D; }
+  .sky-icon-tile { width: 56px; height: 56px; border-radius: 16px; background: #EAF6EE; display: flex; align-items: center; justify-content: center; margin: 0 auto; }
+  .sky-otp-cell { width: 48px; height: 54px; text-align: center; font-size: 20px; font-weight: 700; border: 1px solid #E2E8F0; border-radius: 12px; color: #1E293B; background: #FFFFFF; outline: none; }
+  .sky-otp-cell:focus { border-color: #1B7A3D; box-shadow: 0 0 0 3px rgba(27,122,61,.12); }
+  .sky-turnstile-mock { width: 300px; max-width: 100%; height: 65px; background: #2C2E33; border-radius: 6px; display: flex; align-items: center; justify-content: space-between; padding: 0 14px; color: #E5E7EB; font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif; }
+  .sky-spinner { width: 16px; height: 16px; border: 2px solid rgba(255,255,255,.45); border-top-color: #fff; border-radius: 50%; display: inline-block; animation: skySpin .7s linear infinite; vertical-align: -3px; margin-right: 8px; }
+  @keyframes skySpin { to { transform: rotate(360deg); } }
+</style>
 
-  <!-- ========================================================================= -->
-  <!-- LEFT SHOWCASE: VALUE PROPOSITION & LIVE TELEMETRY PANE (ContiSX-Style)   -->
-  <!-- ========================================================================= -->
-  <div class="relative hidden lg:flex lg:w-[48%] flex-col justify-between overflow-hidden text-white p-10 xl:p-14"
-       style="background: linear-gradient(155deg, #022c22 0%, #064e3b 38%, #080B10 100%);">
-    
-    <!-- Ambient Radial Glows & Dot Grid -->
-    <div class="absolute inset-0 pointer-events-none" style="background: radial-gradient(45% 40% at 12% 12%, rgba(20, 184, 166, 0.4), transparent 60%), radial-gradient(40% 40% at 92% 88%, rgba(245, 158, 11, 0.25), transparent 60%);"></div>
-    <div class="gen-dot-grid absolute inset-0 opacity-35 pointer-events-none"></div>
+<div class="sky-auth-body min-h-screen w-full flex items-center justify-center px-4 py-10">
+  <div class="sky-auth-card w-full max-w-[460px] px-7 sm:px-10 py-10">
 
-    <!-- Top: Logo & Back to Showroom Link -->
-    <div class="relative z-10 flex items-center justify-between">
-      <a href="/" class="inline-flex items-center gap-3 w-fit group">
-        <div class="w-10 h-10 rounded-xl bg-gradient-to-tr from-brand-amber to-brand-teal flex items-center justify-center text-slate-950 font-black text-xl shadow-lg shadow-brand-amber/20 group-hover:scale-105 transition">
-          ⚡
+    <!-- Top green tile with cap icon -->
+    <div class="sky-icon-tile mb-6">
+      <svg width="30" height="30" viewBox="0 0 24 24" fill="none" aria-hidden="true">
+        <path d="M13 2L4 14h6l-1 8 9-12h-6l1-8z" fill="#1B7A3D"/>
+      </svg>
+    </div>
+
+    <!-- Heading -->
+    <div class="text-center mb-7">
+      <h1 class="text-[24px] sm:text-[26px] font-bold tracking-tight text-slate-800 leading-tight">
+        Welcome <span class="text-[#F59E0B]">Back!</span>
+      </h1>
+      <p class="text-[15px] text-slate-500 mt-1.5">Login to continue to your portal</p>
+    </div>
+
+    <!-- Error banner -->
+    <div id="skyLoginError" style="display:none;" class="mb-4 px-4 py-3 rounded-xl bg-rose-50 border border-rose-200 text-rose-700 text-sm"></div>
+
+    <!-- LOGIN FORM -->
+    <form id="skyLoginForm" onsubmit="skyHandleLogin(event)" class="space-y-5" novalidate>
+      <div>
+        <label for="skyLoginEmail" class="block text-[14px] font-medium text-slate-700 mb-2">Email Address</label>
+        <input id="skyLoginEmail" type="email" autocomplete="email" required placeholder="you@example.com"
+          class="sky-input sky-input-filled" />
+      </div>
+
+      <div>
+        <label for="skyLoginPassword" class="block text-[14px] font-medium text-slate-700 mb-2">Password</label>
+        <div class="relative">
+          <input id="skyLoginPassword" type="password" autocomplete="current-password" required placeholder="••••••••"
+            class="sky-input sky-input-filled pr-12" />
+          <button type="button" onclick="skyTogglePassword()" aria-label="Show password"
+            class="absolute right-3 top-1/2 -translate-y-1/2 p-1.5 text-slate-500 hover:text-slate-700">
+            <svg id="skyEyeOpen" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">
+              <path d="M2.458 12C3.732 7.943 7.523 5 12 5c4.478 0 8.268 2.943 9.542 7-1.274 4.057-5.064 7-9.542 7-4.477 0-8.268-2.943-9.542-7z"/>
+              <circle cx="12" cy="12" r="3"/>
+            </svg>
+          </button>
+        </div>
+      </div>
+
+      <div class="pt-0.5 text-[14px]">
+        <span class="text-slate-500">Forgot Password? </span>
+        <button type="button" onclick="skyShowReset()" class="sky-link-green">Reset Password Here</button>
+      </div>
+
+      <button type="submit" id="skyLoginSubmit" class="sky-btn-green mt-1">Login</button>
+    </form>
+
+    <!-- 2FA STEP -->
+    <div id="sky2faStep" style="display:none;" class="space-y-5">
+      <div class="text-center">
+        <p class="text-[15px] font-semibold text-slate-800">Two-Factor Verification</p>
+        <p id="sky2faHint" class="text-sm text-slate-500 mt-1">Enter the 6-digit code sent to your phone.</p>
+      </div>
+      <div class="flex justify-center gap-2" id="sky2faCells">
+        <input class="sky-otp-cell" maxlength="1" inputmode="numeric" />
+        <input class="sky-otp-cell" maxlength="1" inputmode="numeric" />
+        <input class="sky-otp-cell" maxlength="1" inputmode="numeric" />
+        <input class="sky-otp-cell" maxlength="1" inputmode="numeric" />
+        <input class="sky-otp-cell" maxlength="1" inputmode="numeric" />
+        <input class="sky-otp-cell" maxlength="1" inputmode="numeric" />
+      </div>
+      <div id="sky2faError" style="display:none;" class="px-4 py-3 rounded-xl bg-rose-50 border border-rose-200 text-rose-700 text-sm"></div>
+      <button type="button" id="sky2faSubmit" onclick="skySubmit2FA()" class="sky-btn-green">Verify &amp; Login</button>
+      <div class="text-center">
+        <button type="button" onclick="skyBackToLogin()" class="sky-btn-ghost">&larr; Back to login</button>
+      </div>
+    </div>
+
+    <!-- FORGOT / RESET PASSWORD STEP -->
+    <div id="skyResetStep" style="display:none;" class="space-y-4">
+      <div class="text-center">
+        <p class="text-[15px] font-semibold text-slate-800">Reset your password</p>
+        <p class="text-sm text-slate-500 mt-1">We'll send a 6-digit recovery code to your registered email/phone.</p>
+      </div>
+      <div id="skyResetError" style="display:none;" class="px-4 py-3 rounded-xl bg-rose-50 border border-rose-200 text-rose-700 text-sm"></div>
+      <div id="skyResetSuccess" style="display:none;" class="px-4 py-3 rounded-xl bg-emerald-50 border border-emerald-200 text-emerald-700 text-sm"></div>
+
+      <div id="skyResetStage1" class="space-y-4">
+        <div>
+          <label for="skyResetIdent" class="block text-[14px] font-medium text-slate-700 mb-2">Email or phone number</label>
+          <input id="skyResetIdent" type="text" placeholder="you@example.com" class="sky-input" />
+        </div>
+        <button type="button" id="skyResetReqBtn" onclick="skyRequestCode()" class="sky-btn-green">Send Recovery Code</button>
+      </div>
+
+      <div id="skyResetStage2" style="display:none;" class="space-y-4">
+        <div>
+          <label for="skyResetCode" class="block text-[14px] font-medium text-slate-700 mb-2">6-digit recovery code</label>
+          <input id="skyResetCode" type="text" inputmode="numeric" maxlength="6" placeholder="••••••" class="sky-input tracking-[0.3em]" />
         </div>
         <div>
-          <span class="text-xl font-heading font-extrabold text-white tracking-tight block">SkyGrid Flex</span>
-          <span class="text-[10px] uppercase font-mono tracking-widest text-brand-teal block -mt-0.5">Solar PAYGo Systems</span>
+          <label for="skyResetNew" class="block text-[14px] font-medium text-slate-700 mb-2">New password</label>
+          <input id="skyResetNew" type="password" placeholder="At least 8 characters" class="sky-input" />
         </div>
-      </a>
-      <a href="/" class="text-xs text-brand-warm/75 hover:text-white transition flex items-center gap-1.5 font-medium px-3.5 py-2 rounded-xl bg-white/5 hover:bg-white/10 border border-white/10 shadow-sm cursor-pointer">
-        <span>&larr; Back to Showroom</span>
-      </a>
-    </div>
-
-    <!-- Middle: Headline & Live Glassmorphic Telemetry Widget -->
-    <div class="relative z-10 my-8 xl:my-10 space-y-7">
-      <div class="space-y-3">
-        <span class="px-3 py-1 rounded-full text-[10px] font-bold font-mono uppercase tracking-widest bg-emerald-500/20 text-emerald-300 border border-emerald-500/30 inline-block">
-          ● Live Nigeria Grid Intelligence
-        </span>
-        <h2 class="text-3xl xl:text-4xl font-heading font-black tracking-tight leading-[1.15] text-white max-w-lg">
-          Institutional-grade Solar PAYGo Grid Intelligence &amp; Asset Management.
-        </h2>
-        <p class="text-xs sm:text-sm text-brand-warm/80 leading-relaxed max-w-md">
-          Real-time IoT telemetry, automated STS token dispatch, and CBN/NEMSA-compliant smart metering for commercial and residential estates.
-        </p>
+        <button type="button" id="skyResetConfirmBtn" onclick="skyConfirmReset()" class="sky-btn-green">Reset Password</button>
       </div>
 
-      <!-- Live Glassmorphic Portfolio Widget (Matching ContiSX live card) -->
-      <div class="relative w-full max-w-md">
-        <div class="gen-glass rounded-2xl p-5 sm:p-6 shadow-2xl space-y-4">
-          <!-- Card Header with pulsing live indicator -->
-          <div class="flex items-center justify-between">
-            <span class="text-xs font-medium tracking-wide text-white/70">Aggregate Active Fleet Generation</span>
-            <span class="inline-flex items-center gap-1.5 text-[11px] text-white/80 font-mono">
-              <span class="w-2 h-2 rounded-full bg-emerald-400 status-pulse"></span>
-              <span>Live IoT Stream</span>
-            </span>
-          </div>
-
-          <!-- Big Stat -->
-          <div class="flex items-end justify-between">
-            <div>
-              <div class="text-2xl xl:text-3xl font-extrabold text-white font-mono">₦24,580,200</div>
-              <span class="text-[10px] text-slate-400 font-mono">Cleared Energy Capital</span>
-            </div>
-            <div class="text-right">
-              <div class="text-xs font-bold text-emerald-400 font-mono">+₦318,400 today</div>
-              <span class="text-[10px] text-brand-teal font-mono">5,420 kWh Delivered</span>
-            </div>
-          </div>
-
-          <!-- Sparkline Chart (ContiSX SVG curve) -->
-          <svg viewBox="0 0 320 84" preserveAspectRatio="none" class="w-full h-16">
-            <defs>
-              <linearGradient id="authspark" x1="0" y1="0" x2="0" y2="1">
-                <stop offset="0%" stop-color="#10b981" stop-opacity="0.38"></stop>
-                <stop offset="100%" stop-color="#10b981" stop-opacity="0"></stop>
-              </linearGradient>
-            </defs>
-            <path d="M0,66 Q50,54 90,58 T180,36 T260,22 T320,12 L320,84 L0,84 Z" fill="url(#authspark)"></path>
-            <path d="M0,66 Q50,54 90,58 T180,36 T260,22 T320,12" fill="none" stroke="#34d399" stroke-opacity="0.95" stroke-width="2.5"></path>
-          </svg>
-
-          <!-- Real-Time Grid Clusters -->
-          <div class="space-y-2 pt-2 border-t border-white/10 text-xs">
-            <div class="flex items-center justify-between">
-              <div class="min-w-0">
-                <span class="font-bold text-white block truncate">LAGOS-WEST</span>
-                <span class="text-[10px] text-slate-400 block truncate">Ikeja Micro-Grid Cluster</span>
-              </div>
-              <div class="flex items-center gap-3 font-mono">
-                <span class="text-white/85">3,850 W</span>
-                <span class="text-emerald-400 text-right w-14 font-bold">+3.4%</span>
-              </div>
-            </div>
-            <div class="flex items-center justify-between">
-              <div class="min-w-0">
-                <span class="font-bold text-white block truncate">ABUJA-FCT</span>
-                <span class="text-[10px] text-slate-400 block truncate">Wuse 2 Commercial Hub</span>
-              </div>
-              <div class="flex items-center gap-3 font-mono">
-                <span class="text-white/85">5,420 W</span>
-                <span class="text-emerald-400 text-right w-14 font-bold">+1.8%</span>
-              </div>
-            </div>
-            <div class="flex items-center justify-between">
-              <div class="min-w-0">
-                <span class="font-bold text-white block truncate">ENUGU-GRID</span>
-                <span class="text-[10px] text-slate-400 block truncate">Independence Estate</span>
-              </div>
-              <div class="flex items-center gap-3 font-mono">
-                <span class="text-white/85">4,100 W</span>
-                <span class="text-emerald-400 text-right w-14 font-bold">+2.1%</span>
-              </div>
-            </div>
-          </div>
-        </div>
-
-        <!-- Floating Order / STS Token Notification Pill (ContiSX-style) -->
-        <div class="absolute -bottom-4 -right-3 gen-glass gen-float rounded-xl px-3.5 py-2.5 shadow-xl hidden sm:flex items-center gap-2.5">
-          <div class="w-8 h-8 rounded-full bg-emerald-400/20 flex items-center justify-center text-emerald-300 text-sm">
-            ⚡
-          </div>
-          <div>
-            <div class="text-[10px] text-white/60">STS Token Dispatched</div>
-            <div class="text-xs font-bold text-white font-mono">GW-5000ES &bull; 50.0 kWh</div>
-          </div>
-        </div>
+      <div class="text-center">
+        <button type="button" onclick="skyBackToLogin()" class="sky-btn-ghost">&larr; Back to login</button>
       </div>
     </div>
 
-    <!-- Bottom: Statutory Trust Badges -->
-    <div class="relative z-10 flex flex-wrap gap-x-5 gap-y-2 text-xs text-white/70">
-      <span class="inline-flex items-center gap-1.5 font-medium">
-        <span class="text-emerald-400">🛡️</span>
-        <span>NEMSA Certified &bull; COREN Standard</span>
-      </span>
-      <span class="inline-flex items-center gap-1.5 font-medium">
-        <span class="text-brand-amber">⚡</span>
-        <span>SkyGrid PAYGo Dealing Member</span>
-      </span>
-      <span class="inline-flex items-center gap-1.5 font-medium">
-        <span class="text-brand-teal">🔒</span>
-        <span>CBN &bull; NIMC Verified Custody</span>
-      </span>
+    <!-- Footer link -->
+    <div id="skyLoginFooter" class="mt-7 text-center text-[14px] text-slate-500">
+      Don't have an account? <a href="/signup" class="sky-link-green">Register</a>
     </div>
 
   </div>
-
-  <!-- ========================================================================= -->
-  <!-- RIGHT AUTHENTICATION PANE: LOGIN / 2FA FORM (ContiSX-Style)               -->
-  <!-- ========================================================================= -->
-  <div class="relative flex-1 flex flex-col justify-between p-6 sm:p-10 md:p-12 lg:p-16 overflow-y-auto">
-    <!-- Ambient Blur Orbs -->
-    <div class="absolute inset-0 overflow-hidden pointer-events-none">
-      <div class="absolute w-[500px] h-[500px] rounded-full blur-[140px] -top-20 -right-20 bg-brand-teal/15 animate-[heroOrbFloat1_12s_ease-in-out_infinite]"></div>
-      <div class="absolute w-[400px] h-[400px] rounded-full blur-[120px] -bottom-20 -left-20 bg-brand-amber/15 animate-[heroOrbFloat2_15s_ease-in-out_2s_infinite]"></div>
-    </div>
-
-    <!-- Top Bar on Mobile (Logo & Back) -->
-    <div class="relative z-10 flex items-center justify-between lg:hidden pb-4 border-b border-white/10 mb-4">
-      <a href="/" class="flex items-center gap-2">
-        <span class="w-8 h-8 rounded-lg bg-brand-teal text-slate-950 font-bold flex items-center justify-center text-sm">⚡</span>
-        <span class="font-bold font-heading text-white text-base">SkyGrid Flex</span>
-      </a>
-      <a href="/" class="text-xs text-brand-warm/75 hover:text-white transition">
-        &larr; Back to Showroom
-      </a>
-    </div>
-
-    <!-- Centered Form Container -->
-    <div class="relative z-10 max-w-md w-full mx-auto my-auto space-y-5">
-      
-      <!-- Persona Tabs: Customer vs Staff / Super Admin -->
-      <div class="p-1 rounded-2xl bg-white/5 border border-white/10 grid grid-cols-2 gap-1 text-xs font-semibold">
-        <button type="button" id="tabLoginCustomer" onclick="switchLoginPersona('customer')" class="py-2.5 rounded-xl transition text-center cursor-pointer bg-brand-teal text-slate-950 font-extrabold shadow-md">
-          ☀️ PAYG Customer
-        </button>
-        <button type="button" id="tabLoginStaff" onclick="switchLoginPersona('staff')" class="py-2.5 rounded-xl transition text-center cursor-pointer text-slate-300 hover:text-white hover:bg-white/5 font-bold">
-          👑 Staff &amp; Admin
-        </button>
-      </div>
-
-      <!-- Header Title -->
-      <div>
-        <h1 id="loginViewTitle" class="text-2xl sm:text-3xl font-heading font-black text-white tracking-tight">
-          Welcome back
-        </h1>
-        <p id="loginViewSubtitle" class="text-xs sm:text-sm text-brand-warm/75 mt-1">
-          Sign in to your SkyGrid Solar &amp; Watchtower account.
-        </p>
-      </div>
-
-      <!-- Quick Demo Login Bar (Developer Testing & Instant Auto-Fill) -->
-      <div id="loginDevSandboxBar" class="p-3 rounded-2xl bg-brand-teal/10 border border-brand-teal/30 space-y-2 text-xs">
-        <div class="flex items-center justify-between text-[11px]">
-          <span class="font-bold text-brand-teal flex items-center gap-1.5">
-            <span>⚡</span>
-            <span>Instant Demo Test Logins:</span>
-          </span>
-          <span class="text-[10px] font-mono text-amber-300 bg-amber-500/10 px-1.5 py-0.5 rounded border border-amber-500/30">Sandbox</span>
-        </div>
-        <div class="flex items-center gap-1.5 flex-wrap">
-          <button type="button" onclick="fillLoginPageAccount('customer@skytron.ng', 'SolarCustomer2026!')" class="px-2.5 py-1 rounded-lg bg-white/5 hover:bg-white/15 border border-white/10 text-white text-[11px] font-mono transition cursor-pointer">
-            Customer (Amina)
-          </button>
-          <button type="button" onclick="fillLoginPageAccount('admin@skytron.ng', 'Admin@SkyTron2026!')" class="px-2.5 py-1 rounded-lg bg-indigo-500/20 hover:bg-indigo-500/30 border border-indigo-500/40 text-indigo-300 text-[11px] font-mono font-bold transition cursor-pointer">
-            Super Admin (Zainab)
-          </button>
-          <button type="button" onclick="fillLoginPageAccount('tech@skytron.ng', 'Admin@SkyTron2026!')" class="px-2.5 py-1 rounded-lg bg-white/5 hover:bg-white/15 border border-white/10 text-white text-[11px] font-mono transition cursor-pointer">
-            Field Tech
-          </button>
-        </div>
-      </div>
-
-      <!-- Primary Credentials Form -->
-      <form id="standaloneLoginForm" onsubmit="handleStandaloneLoginSubmit(event)" class="space-y-4 text-xs">
-        
-        <!-- Email / Account ID Input -->
-        <div class="space-y-1.5">
-          <label for="loginIdentifier" class="block font-semibold text-brand-warm/90 text-xs">
-            Email address or account ID
-          </label>
-          <div class="relative">
-            <input type="text" id="loginIdentifier" required placeholder="name@example.com or +234..." value="customer@skytron.ng"
-              class="w-full bg-black/60 border border-white/15 rounded-xl px-4 py-3 text-white placeholder-brand-warm/40 focus:border-brand-teal focus:ring-1 focus:ring-brand-teal focus:outline-none text-xs font-mono transition">
-          </div>
-        </div>
-
-        <!-- Password Input with Show/Hide Toggle Button -->
-        <div class="space-y-1.5">
-          <div class="flex items-center justify-between">
-            <label for="loginPassword" class="block font-semibold text-brand-warm/90 text-xs">
-              Password
-            </label>
-            <button type="button" onclick="openForgotPasswordModal('loginIdentifier')" class="text-xs text-brand-teal hover:underline font-semibold cursor-pointer">
-              Forgot password?
-            </button>
-          </div>
-          <div class="relative">
-            <input type="password" id="loginPassword" required placeholder="••••••••••••" value="SolarCustomer2026!"
-              class="w-full bg-black/60 border border-white/15 rounded-xl pl-4 pr-11 py-3 text-white placeholder-brand-warm/40 focus:border-brand-teal focus:ring-1 focus:ring-brand-teal focus:outline-none text-xs transition">
-            <button type="button" onclick="togglePasswordVisibility('loginPassword', 'loginEyeIcon')"
-              class="absolute right-3 top-1/2 -translate-y-1/2 text-brand-warm/60 hover:text-white transition p-1 cursor-pointer"
-              title="Show / Hide Password">
-              <span id="loginEyeIcon">👁️</span>
-            </button>
-          </div>
-        </div>
-
-        <!-- Remember Me Checkbox -->
-        <div class="flex items-center justify-between pt-0.5">
-          <label class="flex items-center gap-2 cursor-pointer select-none">
-            <input type="checkbox" id="loginRememberMe" checked class="rounded border-white/20 bg-black/60 text-brand-teal focus:ring-brand-teal w-4 h-4 cursor-pointer">
-            <span class="text-xs text-brand-warm/80">Remember me for 30 days</span>
-          </label>
-        </div>
-
-        <!-- Status / Error Message Banner -->
-        <div id="loginStatusBanner" style="display: none;" class="p-3 rounded-xl text-xs font-mono transition-all"></div>
-
-        <!-- Sign In Button -->
-        <button type="submit" id="btnSubmitLogin"
-          class="w-full py-3.5 rounded-xl font-heading font-extrabold text-xs sm:text-sm text-brand-dark bg-brand-teal hover:bg-emerald-400 transition-all hover:scale-[1.01] shadow-lg shadow-brand-teal/25 flex items-center justify-center gap-2 cursor-pointer">
-          <i data-lucide="log-in" class="w-4 h-4"></i>
-          <span id="btnSubmitLoginText">Sign In &rarr;</span>
-        </button>
-
-        <!-- Divider -->
-        <div class="relative py-2">
-          <div class="absolute inset-0 flex items-center">
-            <span class="w-full border-t border-white/10"></span>
-          </div>
-          <div class="relative flex justify-center text-[10px] uppercase font-mono tracking-wider">
-            <span class="bg-[#080B10] px-3 text-slate-400">Or New to SkyGrid?</span>
-          </div>
-        </div>
-
-        <!-- Sign Up CTA -->
-        <div class="text-center pt-1 text-xs text-brand-warm/80">
-          Don't have an account? 
-          <button type="button" onclick="openModal('signUpModal')" class="font-bold text-brand-amber hover:underline ml-1 cursor-pointer">
-            Register with NIN (2-Phase) &rarr;
-          </button>
-        </div>
-
-      </form>
-
-      <!-- Two-Factor Authentication 6-Digit Screen (ContiSX-style) -->
-      <div id="login2faScreen" style="display: none;" class="space-y-6">
-        <div class="text-center space-y-2">
-          <div class="w-12 h-12 rounded-full bg-brand-teal/20 border border-brand-teal/30 flex items-center justify-center text-brand-teal mx-auto text-xl">
-            🔒
-          </div>
-          <h3 class="text-xl font-heading font-extrabold text-white">Two-Factor Authentication</h3>
-          <p class="text-xs text-brand-warm/75">
-            Enter the 6-digit code sent to your phone or authenticator app.
-          </p>
-        </div>
-
-        <!-- 6 Numeric OTP Input Boxes -->
-        <div class="flex justify-center gap-2 sm:gap-3" id="loginOtpInputContainer">
-          <input type="text" maxlength="1" class="otp-cell w-10 h-12 sm:w-12 sm:h-14 text-center text-xl font-black bg-black/60 border border-white/20 rounded-xl text-white focus:border-brand-teal focus:ring-1 focus:ring-brand-teal focus:outline-none font-mono">
-          <input type="text" maxlength="1" class="otp-cell w-10 h-12 sm:w-12 sm:h-14 text-center text-xl font-black bg-black/60 border border-white/20 rounded-xl text-white focus:border-brand-teal focus:ring-1 focus:ring-brand-teal focus:outline-none font-mono">
-          <input type="text" maxlength="1" class="otp-cell w-10 h-12 sm:w-12 sm:h-14 text-center text-xl font-black bg-black/60 border border-white/20 rounded-xl text-white focus:border-brand-teal focus:ring-1 focus:ring-brand-teal focus:outline-none font-mono">
-          <input type="text" maxlength="1" class="otp-cell w-10 h-12 sm:w-12 sm:h-14 text-center text-xl font-black bg-black/60 border border-white/20 rounded-xl text-white focus:border-brand-teal focus:ring-1 focus:ring-brand-teal focus:outline-none font-mono">
-          <input type="text" maxlength="1" class="otp-cell w-10 h-12 sm:w-12 sm:h-14 text-center text-xl font-black bg-black/60 border border-white/20 rounded-xl text-white focus:border-brand-teal focus:ring-1 focus:ring-brand-teal focus:outline-none font-mono">
-          <input type="text" maxlength="1" class="otp-cell w-10 h-12 sm:w-12 sm:h-14 text-center text-xl font-black bg-black/60 border border-white/20 rounded-xl text-white focus:border-brand-teal focus:ring-1 focus:ring-brand-teal focus:outline-none font-mono">
-        </div>
-
-        <div class="flex justify-center">
-          <button type="button" onclick="autoFillLogin2fa('123456')" class="text-xs text-amber-300 font-mono hover:underline cursor-pointer">
-            ⚡ Sandbox Auto-Fill: 123456
-          </button>
-        </div>
-
-        <button type="button" onclick="handleVerifyLogin2fa()" class="w-full py-3.5 rounded-xl font-heading font-extrabold text-xs sm:text-sm text-brand-dark bg-emerald-500 hover:bg-emerald-400 transition shadow-lg shadow-emerald-500/25 cursor-pointer">
-          Verify and Sign In &rarr;
-        </button>
-
-        <div class="text-center pt-2">
-          <button type="button" onclick="cancelLogin2fa()" class="text-xs text-brand-warm/60 hover:text-white transition flex items-center justify-center gap-1 mx-auto cursor-pointer">
-            <span>&larr; Back to login</span>
-          </button>
-        </div>
-      </div>
-
-    </div>
-
-    <!-- Bottom Footer Links & Compliance Notice -->
-    <div class="relative z-10 pt-6 text-center text-[11px] text-slate-500 border-t border-white/5 space-y-1">
-      <p>&copy; 2026 SkyGrid Flex Solutions Ltd. Licensed by NEMSA &bull; COREN Certified (#R.48291).</p>
-      <p class="text-[10px] text-slate-600">Protected by 256-bit TLS encryption &bull; Central Bank of Nigeria Consumer Protection Compliant</p>
-    </div>
-
-  </div>
-
 </div>
+
+<script>
+(function () {
+  const $ = (id) => document.getElementById(id);
+  let pendingMfa = null;
+
+  function showOnly(which) {
+    $('skyLoginForm').style.display = which === 'login' ? 'block' : 'none';
+    $('sky2faStep').style.display = which === '2fa' ? 'block' : 'none';
+    $('skyResetStep').style.display = which === 'reset' ? 'block' : 'none';
+    $('skyLoginFooter').style.display = which === 'login' ? 'block' : 'none';
+    $('skyLoginError').style.display = 'none';
+    if (which === '2fa') $('sky2faError').style.display = 'none';
+    if (which === 'reset') { $('skyResetError').style.display = 'none'; }
+  }
+
+  function err(id, msg) {
+    const el = $(id);
+    if (!el) return;
+    el.textContent = msg;
+    el.style.display = 'block';
+  }
+
+  window.skyTogglePassword = function () {
+    const inp = $('skyLoginPassword');
+    inp.type = inp.type === 'password' ? 'text' : 'password';
+  };
+
+  window.skyBackToLogin = function () {
+    pendingMfa = null;
+    $('skyResetSuccess').style.display = 'none';
+    $('skyResetStage1').style.display = 'block';
+    $('skyResetStage2').style.display = 'none';
+    showOnly('login');
+  };
+
+  window.skyHandleLogin = async function (e) {
+    e.preventDefault();
+    const email = $('skyLoginEmail').value.trim();
+    const password = $('skyLoginPassword').value;
+    const btn = $('skyLoginSubmit');
+    if (!email || !password) { err('skyLoginError', 'Please enter both your email address and password.'); return; }
+    btn.disabled = true;
+    btn.innerHTML = '<span class="sky-spinner"></span>Logging in…';
+    $('skyLoginError').style.display = 'none';
+    try {
+      const resp = await fetch('/api/v1/auth/login', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ identifier: email, email: email, password: password })
+      });
+      const data = await resp.json().catch(() => ({}));
+      if (!resp.ok) {
+        throw new Error(data.message || data.error || 'Invalid email or password');
+      }
+      if (data.status === 'mfa_required') {
+        pendingMfa = { token: data.mfa_token, email: email, hint: 'Enter the 6-digit code sent to ' + (data.masked_phone || data.masked_email || 'your phone') + '.' };
+        $('sky2faHint').textContent = pendingMfa.hint;
+        showOnly('2fa');
+        initCells();
+        return;
+      }
+      const auth = data.auth || data;
+      finishLogin(auth, email);
+    } catch (ex) {
+      err('skyLoginError', ex.message || 'Unable to log in. Please try again.');
+    } finally {
+      btn.disabled = false;
+      btn.textContent = 'Login';
+    }
+  };
+
+  function finishLogin(auth, fallbackEmail) {
+    const user = auth.user || {};
+    const role = (auth.roles && auth.roles[0]) || user.role || 'customer';
+    const session = {
+      email: user.email || fallbackEmail,
+      full_name: user.full_name || user.name || (user.email || fallbackEmail).split('@')[0],
+      role: role,
+      token: auth.access_token || ''
+    };
+    try { localStorage.setItem('skytron_session', JSON.stringify(session)); } catch (e) {}
+    if (role === 'customer') {
+      window.location.href = '/#customer-portal';
+    } else {
+      window.location.href = '/#admin-portal';
+    }
+  }
+
+  function initCells() {
+    const cells = Array.from(document.querySelectorAll('#sky2faCells .sky-otp-cell'));
+    cells.forEach((cell, idx) => {
+      cell.value = '';
+      cell.oninput = (e) => {
+        e.target.value = e.target.value.replace(/\D/g, '').slice(-1);
+        if (e.target.value && idx < cells.length - 1) cells[idx + 1].focus();
+      };
+      cell.onkeydown = (e) => {
+        if (e.key === 'Backspace' && !cell.value && idx > 0) cells[idx - 1].focus();
+      };
+      cell.onpaste = (e) => {
+        e.preventDefault();
+        const digits = (e.clipboardData || window.clipboardData).getData('text').replace(/\D/g, '').slice(0, 6);
+        digits.split('').forEach((d, i) => { if (cells[i]) cells[i].value = d; });
+        if (digits.length) cells[Math.min(digits.length, cells.length) - 1].focus();
+      };
+    });
+    setTimeout(() => cells[0] && cells[0].focus(), 80);
+  }
+
+  window.skySubmit2FA = async function () {
+    if (!pendingMfa) return;
+    const cells = Array.from(document.querySelectorAll('#sky2faCells .sky-otp-cell'));
+    const code = cells.map(c => c.value).join('');
+    if (code.length !== 6) { err('sky2faError', 'Please enter the full 6-digit code.'); return; }
+    const btn = $('sky2faSubmit');
+    btn.disabled = true;
+    btn.innerHTML = '<span class="sky-spinner"></span>Verifying…';
+    $('sky2faError').style.display = 'none';
+    try {
+      const resp = await fetch('/api/v1/auth/verify-mfa', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ mfa_token: pendingMfa.token, code: code })
+      });
+      const data = await resp.json().catch(() => ({}));
+      if (!resp.ok) throw new Error(data.message || data.error || 'Invalid verification code');
+      finishLogin(data, pendingMfa.email);
+    } catch (ex) {
+      err('sky2faError', ex.message || 'Verification failed.');
+    } finally {
+      btn.disabled = false;
+      btn.textContent = 'Verify & Login';
+    }
+  };
+
+  window.skyShowReset = function () {
+    $('skyResetIdent').value = $('skyLoginEmail').value.trim();
+    $('skyResetSuccess').style.display = 'none';
+    $('skyResetStage1').style.display = 'block';
+    $('skyResetStage2').style.display = 'none';
+    showOnly('reset');
+  };
+
+  window.skyRequestCode = async function () {
+    const ident = $('skyResetIdent').value.trim();
+    if (!ident) { err('skyResetError', 'Please enter your email or phone number.'); return; }
+    const btn = $('skyResetReqBtn');
+    btn.disabled = true; btn.innerHTML = '<span class="sky-spinner"></span>Sending…';
+    $('skyResetError').style.display = 'none';
+    try {
+      const resp = await fetch('/api/v1/auth/forgot-password', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ identifier: ident, email: ident })
+      });
+      const data = await resp.json().catch(() => ({}));
+      if (!resp.ok) throw new Error(data.message || 'Unable to send recovery code');
+      $('skyResetStage1').style.display = 'none';
+      $('skyResetStage2').style.display = 'block';
+      const succ = $('skyResetSuccess');
+      succ.textContent = 'Recovery code sent.' + (data.dev_reset_code ? ' (Dev code: ' + data.dev_reset_code + ')' : '');
+      succ.style.display = 'block';
+    } catch (ex) {
+      err('skyResetError', ex.message);
+    } finally {
+      btn.disabled = false; btn.textContent = 'Send Recovery Code';
+    }
+  };
+
+  window.skyConfirmReset = async function () {
+    const ident = $('skyResetIdent').value.trim();
+    const code = $('skyResetCode').value.trim();
+    const newPassword = $('skyResetNew').value;
+    if (!code || !newPassword) { err('skyResetError', 'Enter the recovery code and your new password.'); return; }
+    const btn = $('skyResetConfirmBtn');
+    btn.disabled = true; btn.innerHTML = '<span class="sky-spinner"></span>Resetting…';
+    $('skyResetError').style.display = 'none';
+    try {
+      const resp = await fetch('/api/v1/auth/reset-password', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ identifier: ident, email: ident, code: code, new_password: newPassword })
+      });
+      const data = await resp.json().catch(() => ({}));
+      if (!resp.ok) throw new Error(data.message || 'Unable to reset password');
+      $('skyResetSuccess').textContent = 'Password updated. You can now log in with your new password.';
+      $('skyResetSuccess').style.display = 'block';
+      $('skyResetStage2').style.display = 'none';
+      $('skyResetStage1').style.display = 'block';
+      $('skyResetCode').value = ''; $('skyResetNew').value = '';
+      setTimeout(() => { showOnly('login'); $('skyResetSuccess').style.display = 'none'; }, 1200);
+    } catch (ex) {
+      err('skyResetError', ex.message);
+    } finally {
+      btn.disabled = false; btn.textContent = 'Reset Password';
+    }
+  };
+})();
+</script>
 {{end}}

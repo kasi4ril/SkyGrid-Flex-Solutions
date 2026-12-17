@@ -179,14 +179,26 @@ func (wr *WebRenderer) RegisterRoutes(mux *http.ServeMux) {
 		"/calculator.html": "calculator.html",
 		"/login":           "login.html",
 		"/login.html":      "login.html",
+		"/signup":          "signup.html",
+		"/signup.html":     "signup.html",
 	}
 
 	for route, page := range dedicatedPages {
 		p := page
 		mux.HandleFunc(route, func(w http.ResponseWriter, r *http.Request) {
+			title := "SkyGrid Flex Solutions"
+			switch p {
+			case "login.html":
+				title = "Login — SkyGrid Flex Solutions"
+			case "signup.html":
+				title = "Create Account — SkyGrid Flex Solutions"
+			default:
+				title = strings.Title(strings.TrimSuffix(p, ".html"))
+			}
 			wr.RenderPage(w, r, p, map[string]any{
-				"Title": strings.Title(strings.TrimSuffix(p, ".html")),
-				"Path":  r.URL.Path,
+				"Title":            title,
+				"Path":             r.URL.Path,
+				"TurnstileSiteKey": os.Getenv("TURNSTILE_SITE_KEY"),
 			})
 		})
 	}
