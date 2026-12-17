@@ -1,0 +1,335 @@
+{{define "content"}}
+<div class="min-h-screen w-full flex flex-col lg:flex-row bg-[#080B10] text-white selection:bg-brand-amber selection:text-brand-dark">
+
+  <!-- ========================================================================= -->
+  <!-- LEFT SHOWCASE: VALUE PROPOSITION & LIVE TELEMETRY PANE (ContiSX-Style)   -->
+  <!-- ========================================================================= -->
+  <div class="relative hidden lg:flex lg:w-[48%] flex-col justify-between overflow-hidden text-white p-10 xl:p-14"
+       style="background: linear-gradient(155deg, #022c22 0%, #064e3b 38%, #080B10 100%);">
+    
+    <!-- Ambient Radial Glows & Dot Grid -->
+    <div class="absolute inset-0 pointer-events-none" style="background: radial-gradient(45% 40% at 12% 12%, rgba(20, 184, 166, 0.4), transparent 60%), radial-gradient(40% 40% at 92% 88%, rgba(245, 158, 11, 0.25), transparent 60%);"></div>
+    <div class="gen-dot-grid absolute inset-0 opacity-35 pointer-events-none"></div>
+
+    <!-- Top: Logo & Back to Showroom Link -->
+    <div class="relative z-10 flex items-center justify-between">
+      <a href="/" class="inline-flex items-center gap-3 w-fit group">
+        <div class="w-10 h-10 rounded-xl bg-gradient-to-tr from-brand-amber to-brand-teal flex items-center justify-center text-slate-950 font-black text-xl shadow-lg shadow-brand-amber/20 group-hover:scale-105 transition">
+          ⚡
+        </div>
+        <div>
+          <span class="text-xl font-heading font-extrabold text-white tracking-tight block">SkyGrid Flex</span>
+          <span class="text-[10px] uppercase font-mono tracking-widest text-brand-teal block -mt-0.5">Solar PAYGo Systems</span>
+        </div>
+      </a>
+      <a href="/" class="text-xs text-brand-warm/75 hover:text-white transition flex items-center gap-1.5 font-medium px-3.5 py-2 rounded-xl bg-white/5 hover:bg-white/10 border border-white/10 shadow-sm cursor-pointer">
+        <span>&larr; Back to Showroom</span>
+      </a>
+    </div>
+
+    <!-- Middle: Headline & Live Glassmorphic Telemetry Widget -->
+    <div class="relative z-10 my-8 xl:my-10 space-y-7">
+      <div class="space-y-3">
+        <span class="px-3 py-1 rounded-full text-[10px] font-bold font-mono uppercase tracking-widest bg-emerald-500/20 text-emerald-300 border border-emerald-500/30 inline-block">
+          ● Live Nigeria Grid Intelligence
+        </span>
+        <h2 class="text-3xl xl:text-4xl font-heading font-black tracking-tight leading-[1.15] text-white max-w-lg">
+          Institutional-grade Solar PAYGo Grid Intelligence &amp; Asset Management.
+        </h2>
+        <p class="text-xs sm:text-sm text-brand-warm/80 leading-relaxed max-w-md">
+          Real-time IoT telemetry, automated STS token dispatch, and CBN/NEMSA-compliant smart metering for commercial and residential estates.
+        </p>
+      </div>
+
+      <!-- Live Glassmorphic Portfolio Widget (Matching ContiSX live card) -->
+      <div class="relative w-full max-w-md">
+        <div class="gen-glass rounded-2xl p-5 sm:p-6 shadow-2xl space-y-4">
+          <!-- Card Header with pulsing live indicator -->
+          <div class="flex items-center justify-between">
+            <span class="text-xs font-medium tracking-wide text-white/70">Aggregate Active Fleet Generation</span>
+            <span class="inline-flex items-center gap-1.5 text-[11px] text-white/80 font-mono">
+              <span class="w-2 h-2 rounded-full bg-emerald-400 status-pulse"></span>
+              <span>Live IoT Stream</span>
+            </span>
+          </div>
+
+          <!-- Big Stat -->
+          <div class="flex items-end justify-between">
+            <div>
+              <div class="text-2xl xl:text-3xl font-extrabold text-white font-mono">₦24,580,200</div>
+              <span class="text-[10px] text-slate-400 font-mono">Cleared Energy Capital</span>
+            </div>
+            <div class="text-right">
+              <div class="text-xs font-bold text-emerald-400 font-mono">+₦318,400 today</div>
+              <span class="text-[10px] text-brand-teal font-mono">5,420 kWh Delivered</span>
+            </div>
+          </div>
+
+          <!-- Sparkline Chart (ContiSX SVG curve) -->
+          <svg viewBox="0 0 320 84" preserveAspectRatio="none" class="w-full h-16">
+            <defs>
+              <linearGradient id="authspark" x1="0" y1="0" x2="0" y2="1">
+                <stop offset="0%" stop-color="#10b981" stop-opacity="0.38"></stop>
+                <stop offset="100%" stop-color="#10b981" stop-opacity="0"></stop>
+              </linearGradient>
+            </defs>
+            <path d="M0,66 Q50,54 90,58 T180,36 T260,22 T320,12 L320,84 L0,84 Z" fill="url(#authspark)"></path>
+            <path d="M0,66 Q50,54 90,58 T180,36 T260,22 T320,12" fill="none" stroke="#34d399" stroke-opacity="0.95" stroke-width="2.5"></path>
+          </svg>
+
+          <!-- Real-Time Grid Clusters -->
+          <div class="space-y-2 pt-2 border-t border-white/10 text-xs">
+            <div class="flex items-center justify-between">
+              <div class="min-w-0">
+                <span class="font-bold text-white block truncate">LAGOS-WEST</span>
+                <span class="text-[10px] text-slate-400 block truncate">Ikeja Micro-Grid Cluster</span>
+              </div>
+              <div class="flex items-center gap-3 font-mono">
+                <span class="text-white/85">3,850 W</span>
+                <span class="text-emerald-400 text-right w-14 font-bold">+3.4%</span>
+              </div>
+            </div>
+            <div class="flex items-center justify-between">
+              <div class="min-w-0">
+                <span class="font-bold text-white block truncate">ABUJA-FCT</span>
+                <span class="text-[10px] text-slate-400 block truncate">Wuse 2 Commercial Hub</span>
+              </div>
+              <div class="flex items-center gap-3 font-mono">
+                <span class="text-white/85">5,420 W</span>
+                <span class="text-emerald-400 text-right w-14 font-bold">+1.8%</span>
+              </div>
+            </div>
+            <div class="flex items-center justify-between">
+              <div class="min-w-0">
+                <span class="font-bold text-white block truncate">ENUGU-GRID</span>
+                <span class="text-[10px] text-slate-400 block truncate">Independence Estate</span>
+              </div>
+              <div class="flex items-center gap-3 font-mono">
+                <span class="text-white/85">4,100 W</span>
+                <span class="text-emerald-400 text-right w-14 font-bold">+2.1%</span>
+              </div>
+            </div>
+          </div>
+        </div>
+
+        <!-- Floating Order / STS Token Notification Pill (ContiSX-style) -->
+        <div class="absolute -bottom-4 -right-3 gen-glass gen-float rounded-xl px-3.5 py-2.5 shadow-xl hidden sm:flex items-center gap-2.5">
+          <div class="w-8 h-8 rounded-full bg-emerald-400/20 flex items-center justify-center text-emerald-300 text-sm">
+            ⚡
+          </div>
+          <div>
+            <div class="text-[10px] text-white/60">STS Token Dispatched</div>
+            <div class="text-xs font-bold text-white font-mono">GW-5000ES &bull; 50.0 kWh</div>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <!-- Bottom: Statutory Trust Badges -->
+    <div class="relative z-10 flex flex-wrap gap-x-5 gap-y-2 text-xs text-white/70">
+      <span class="inline-flex items-center gap-1.5 font-medium">
+        <span class="text-emerald-400">🛡️</span>
+        <span>NEMSA Certified &bull; COREN Standard</span>
+      </span>
+      <span class="inline-flex items-center gap-1.5 font-medium">
+        <span class="text-brand-amber">⚡</span>
+        <span>SkyGrid PAYGo Dealing Member</span>
+      </span>
+      <span class="inline-flex items-center gap-1.5 font-medium">
+        <span class="text-brand-teal">🔒</span>
+        <span>CBN &bull; NIMC Verified Custody</span>
+      </span>
+    </div>
+
+  </div>
+
+  <!-- ========================================================================= -->
+  <!-- RIGHT AUTHENTICATION PANE: LOGIN / 2FA FORM (ContiSX-Style)               -->
+  <!-- ========================================================================= -->
+  <div class="relative flex-1 flex flex-col justify-between p-6 sm:p-10 md:p-12 lg:p-16 overflow-y-auto">
+    <!-- Ambient Blur Orbs -->
+    <div class="absolute inset-0 overflow-hidden pointer-events-none">
+      <div class="absolute w-[500px] h-[500px] rounded-full blur-[140px] -top-20 -right-20 bg-brand-teal/15 animate-[heroOrbFloat1_12s_ease-in-out_infinite]"></div>
+      <div class="absolute w-[400px] h-[400px] rounded-full blur-[120px] -bottom-20 -left-20 bg-brand-amber/15 animate-[heroOrbFloat2_15s_ease-in-out_2s_infinite]"></div>
+    </div>
+
+    <!-- Top Bar on Mobile (Logo & Back) -->
+    <div class="relative z-10 flex items-center justify-between lg:hidden pb-4 border-b border-white/10 mb-4">
+      <a href="/" class="flex items-center gap-2">
+        <span class="w-8 h-8 rounded-lg bg-brand-teal text-slate-950 font-bold flex items-center justify-center text-sm">⚡</span>
+        <span class="font-bold font-heading text-white text-base">SkyGrid Flex</span>
+      </a>
+      <a href="/" class="text-xs text-brand-warm/75 hover:text-white transition">
+        &larr; Back to Showroom
+      </a>
+    </div>
+
+    <!-- Centered Form Container -->
+    <div class="relative z-10 max-w-md w-full mx-auto my-auto space-y-5">
+      
+      <!-- Persona Tabs: Customer vs Staff / Super Admin -->
+      <div class="p-1 rounded-2xl bg-white/5 border border-white/10 grid grid-cols-2 gap-1 text-xs font-semibold">
+        <button type="button" id="tabLoginCustomer" onclick="switchLoginPersona('customer')" class="py-2.5 rounded-xl transition text-center cursor-pointer bg-brand-teal text-slate-950 font-extrabold shadow-md">
+          ☀️ PAYG Customer
+        </button>
+        <button type="button" id="tabLoginStaff" onclick="switchLoginPersona('staff')" class="py-2.5 rounded-xl transition text-center cursor-pointer text-slate-300 hover:text-white hover:bg-white/5 font-bold">
+          👑 Staff &amp; Admin
+        </button>
+      </div>
+
+      <!-- Header Title -->
+      <div>
+        <h1 id="loginViewTitle" class="text-2xl sm:text-3xl font-heading font-black text-white tracking-tight">
+          Welcome back
+        </h1>
+        <p id="loginViewSubtitle" class="text-xs sm:text-sm text-brand-warm/75 mt-1">
+          Sign in to your SkyGrid Solar &amp; Watchtower account.
+        </p>
+      </div>
+
+      <!-- Quick Demo Login Bar (Developer Testing & Instant Auto-Fill) -->
+      <div id="loginDevSandboxBar" class="p-3 rounded-2xl bg-brand-teal/10 border border-brand-teal/30 space-y-2 text-xs">
+        <div class="flex items-center justify-between text-[11px]">
+          <span class="font-bold text-brand-teal flex items-center gap-1.5">
+            <span>⚡</span>
+            <span>Instant Demo Test Logins:</span>
+          </span>
+          <span class="text-[10px] font-mono text-amber-300 bg-amber-500/10 px-1.5 py-0.5 rounded border border-amber-500/30">Sandbox</span>
+        </div>
+        <div class="flex items-center gap-1.5 flex-wrap">
+          <button type="button" onclick="fillLoginPageAccount('customer@skytron.ng', 'SolarCustomer2026!')" class="px-2.5 py-1 rounded-lg bg-white/5 hover:bg-white/15 border border-white/10 text-white text-[11px] font-mono transition cursor-pointer">
+            Customer (Amina)
+          </button>
+          <button type="button" onclick="fillLoginPageAccount('admin@skytron.ng', 'Admin@SkyTron2026!')" class="px-2.5 py-1 rounded-lg bg-indigo-500/20 hover:bg-indigo-500/30 border border-indigo-500/40 text-indigo-300 text-[11px] font-mono font-bold transition cursor-pointer">
+            Super Admin (Zainab)
+          </button>
+          <button type="button" onclick="fillLoginPageAccount('tech@skytron.ng', 'Admin@SkyTron2026!')" class="px-2.5 py-1 rounded-lg bg-white/5 hover:bg-white/15 border border-white/10 text-white text-[11px] font-mono transition cursor-pointer">
+            Field Tech
+          </button>
+        </div>
+      </div>
+
+      <!-- Primary Credentials Form -->
+      <form id="standaloneLoginForm" onsubmit="handleStandaloneLoginSubmit(event)" class="space-y-4 text-xs">
+        
+        <!-- Email / Account ID Input -->
+        <div class="space-y-1.5">
+          <label for="loginIdentifier" class="block font-semibold text-brand-warm/90 text-xs">
+            Email address or account ID
+          </label>
+          <div class="relative">
+            <input type="text" id="loginIdentifier" required placeholder="name@example.com or +234..." value="customer@skytron.ng"
+              class="w-full bg-black/60 border border-white/15 rounded-xl px-4 py-3 text-white placeholder-brand-warm/40 focus:border-brand-teal focus:ring-1 focus:ring-brand-teal focus:outline-none text-xs font-mono transition">
+          </div>
+        </div>
+
+        <!-- Password Input with Show/Hide Toggle Button -->
+        <div class="space-y-1.5">
+          <div class="flex items-center justify-between">
+            <label for="loginPassword" class="block font-semibold text-brand-warm/90 text-xs">
+              Password
+            </label>
+            <button type="button" onclick="openForgotPasswordModal('loginIdentifier')" class="text-xs text-brand-teal hover:underline font-semibold cursor-pointer">
+              Forgot password?
+            </button>
+          </div>
+          <div class="relative">
+            <input type="password" id="loginPassword" required placeholder="••••••••••••" value="SolarCustomer2026!"
+              class="w-full bg-black/60 border border-white/15 rounded-xl pl-4 pr-11 py-3 text-white placeholder-brand-warm/40 focus:border-brand-teal focus:ring-1 focus:ring-brand-teal focus:outline-none text-xs transition">
+            <button type="button" onclick="togglePasswordVisibility('loginPassword', 'loginEyeIcon')"
+              class="absolute right-3 top-1/2 -translate-y-1/2 text-brand-warm/60 hover:text-white transition p-1 cursor-pointer"
+              title="Show / Hide Password">
+              <span id="loginEyeIcon">👁️</span>
+            </button>
+          </div>
+        </div>
+
+        <!-- Remember Me Checkbox -->
+        <div class="flex items-center justify-between pt-0.5">
+          <label class="flex items-center gap-2 cursor-pointer select-none">
+            <input type="checkbox" id="loginRememberMe" checked class="rounded border-white/20 bg-black/60 text-brand-teal focus:ring-brand-teal w-4 h-4 cursor-pointer">
+            <span class="text-xs text-brand-warm/80">Remember me for 30 days</span>
+          </label>
+        </div>
+
+        <!-- Status / Error Message Banner -->
+        <div id="loginStatusBanner" style="display: none;" class="p-3 rounded-xl text-xs font-mono transition-all"></div>
+
+        <!-- Sign In Button -->
+        <button type="submit" id="btnSubmitLogin"
+          class="w-full py-3.5 rounded-xl font-heading font-extrabold text-xs sm:text-sm text-brand-dark bg-brand-teal hover:bg-emerald-400 transition-all hover:scale-[1.01] shadow-lg shadow-brand-teal/25 flex items-center justify-center gap-2 cursor-pointer">
+          <i data-lucide="log-in" class="w-4 h-4"></i>
+          <span id="btnSubmitLoginText">Sign In &rarr;</span>
+        </button>
+
+        <!-- Divider -->
+        <div class="relative py-2">
+          <div class="absolute inset-0 flex items-center">
+            <span class="w-full border-t border-white/10"></span>
+          </div>
+          <div class="relative flex justify-center text-[10px] uppercase font-mono tracking-wider">
+            <span class="bg-[#080B10] px-3 text-slate-400">Or New to SkyGrid?</span>
+          </div>
+        </div>
+
+        <!-- Sign Up CTA -->
+        <div class="text-center pt-1 text-xs text-brand-warm/80">
+          Don't have an account? 
+          <button type="button" onclick="openModal('signUpModal')" class="font-bold text-brand-amber hover:underline ml-1 cursor-pointer">
+            Register with NIN (2-Phase) &rarr;
+          </button>
+        </div>
+
+      </form>
+
+      <!-- Two-Factor Authentication 6-Digit Screen (ContiSX-style) -->
+      <div id="login2faScreen" style="display: none;" class="space-y-6">
+        <div class="text-center space-y-2">
+          <div class="w-12 h-12 rounded-full bg-brand-teal/20 border border-brand-teal/30 flex items-center justify-center text-brand-teal mx-auto text-xl">
+            🔒
+          </div>
+          <h3 class="text-xl font-heading font-extrabold text-white">Two-Factor Authentication</h3>
+          <p class="text-xs text-brand-warm/75">
+            Enter the 6-digit code sent to your phone or authenticator app.
+          </p>
+        </div>
+
+        <!-- 6 Numeric OTP Input Boxes -->
+        <div class="flex justify-center gap-2 sm:gap-3" id="loginOtpInputContainer">
+          <input type="text" maxlength="1" class="otp-cell w-10 h-12 sm:w-12 sm:h-14 text-center text-xl font-black bg-black/60 border border-white/20 rounded-xl text-white focus:border-brand-teal focus:ring-1 focus:ring-brand-teal focus:outline-none font-mono">
+          <input type="text" maxlength="1" class="otp-cell w-10 h-12 sm:w-12 sm:h-14 text-center text-xl font-black bg-black/60 border border-white/20 rounded-xl text-white focus:border-brand-teal focus:ring-1 focus:ring-brand-teal focus:outline-none font-mono">
+          <input type="text" maxlength="1" class="otp-cell w-10 h-12 sm:w-12 sm:h-14 text-center text-xl font-black bg-black/60 border border-white/20 rounded-xl text-white focus:border-brand-teal focus:ring-1 focus:ring-brand-teal focus:outline-none font-mono">
+          <input type="text" maxlength="1" class="otp-cell w-10 h-12 sm:w-12 sm:h-14 text-center text-xl font-black bg-black/60 border border-white/20 rounded-xl text-white focus:border-brand-teal focus:ring-1 focus:ring-brand-teal focus:outline-none font-mono">
+          <input type="text" maxlength="1" class="otp-cell w-10 h-12 sm:w-12 sm:h-14 text-center text-xl font-black bg-black/60 border border-white/20 rounded-xl text-white focus:border-brand-teal focus:ring-1 focus:ring-brand-teal focus:outline-none font-mono">
+          <input type="text" maxlength="1" class="otp-cell w-10 h-12 sm:w-12 sm:h-14 text-center text-xl font-black bg-black/60 border border-white/20 rounded-xl text-white focus:border-brand-teal focus:ring-1 focus:ring-brand-teal focus:outline-none font-mono">
+        </div>
+
+        <div class="flex justify-center">
+          <button type="button" onclick="autoFillLogin2fa('123456')" class="text-xs text-amber-300 font-mono hover:underline cursor-pointer">
+            ⚡ Sandbox Auto-Fill: 123456
+          </button>
+        </div>
+
+        <button type="button" onclick="handleVerifyLogin2fa()" class="w-full py-3.5 rounded-xl font-heading font-extrabold text-xs sm:text-sm text-brand-dark bg-emerald-500 hover:bg-emerald-400 transition shadow-lg shadow-emerald-500/25 cursor-pointer">
+          Verify and Sign In &rarr;
+        </button>
+
+        <div class="text-center pt-2">
+          <button type="button" onclick="cancelLogin2fa()" class="text-xs text-brand-warm/60 hover:text-white transition flex items-center justify-center gap-1 mx-auto cursor-pointer">
+            <span>&larr; Back to login</span>
+          </button>
+        </div>
+      </div>
+
+    </div>
+
+    <!-- Bottom Footer Links & Compliance Notice -->
+    <div class="relative z-10 pt-6 text-center text-[11px] text-slate-500 border-t border-white/5 space-y-1">
+      <p>&copy; 2026 SkyGrid Flex Solutions Ltd. Licensed by NEMSA &bull; COREN Certified (#R.48291).</p>
+      <p class="text-[10px] text-slate-600">Protected by 256-bit TLS encryption &bull; Central Bank of Nigeria Consumer Protection Compliant</p>
+    </div>
+
+  </div>
+
+</div>
+{{end}}

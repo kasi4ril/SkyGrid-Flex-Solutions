@@ -1,0 +1,621 @@
+{{define "modal_signup"}}
+  <!-- Modal 5: New Customer Solar PAYGo Sign Up & NIN Auto-Verification Portal -->
+  <div id="signUpModal" style="display: none; z-index: 9999 !important;" class="hidden fixed inset-0 z-[9999] overflow-y-auto bg-black/85 backdrop-blur-md flex items-center justify-center p-3 sm:p-6">
+    <div class="glass-card-dark rounded-3xl max-w-4xl w-full p-5 sm:p-8 md:p-10 border border-white/15 relative shadow-2xl max-h-[94vh] overflow-y-auto flex flex-col justify-between">
+      
+      <!-- Close Button -->
+      <button onclick="closeModal('signUpModal')" aria-label="Close Registration Modal" class="absolute top-5 right-5 p-2 rounded-xl bg-white/10 text-white hover:bg-white/20 transition focus:outline-none focus:ring-2 focus:ring-brand-teal cursor-pointer">
+        <i data-lucide="x" class="w-5 h-5"></i>
+      </button>
+
+      <!-- Stepper / Progress Bar Header -->
+      <div class="pb-6 border-b border-white/10">
+        <div class="flex items-center justify-between flex-wrap gap-4 mb-4">
+          <div class="flex items-center gap-3">
+            <div class="w-11 h-11 rounded-2xl bg-brand-teal/20 border border-brand-teal/30 flex items-center justify-center text-brand-teal text-xl font-bold shrink-0">
+              ⚡
+            </div>
+            <div>
+              <h3 class="text-xl sm:text-2xl font-heading font-extrabold text-white">PAYGo Customer Registration &amp; Onboarding</h3>
+              <p class="text-xs text-brand-warm/75">Two-Phase Government Identity (NIMC) Verification &amp; Solar Setup</p>
+            </div>
+          </div>
+          <span class="px-3 py-1 rounded-full text-[10px] font-bold bg-brand-teal/20 text-brand-teal border border-brand-teal/30 uppercase tracking-widest font-mono">
+            NIMC &bull; Central Bank of Nigeria Compliant
+          </span>
+        </div>
+
+        <!-- 2-Step Phase Indicator -->
+        <div class="grid grid-cols-2 gap-3 pt-2">
+          <!-- Step 1 Indicator -->
+          <div id="stepCard1" class="p-3 rounded-2xl bg-brand-teal/15 border-2 border-brand-teal transition-all flex items-center gap-3">
+            <div id="stepNum1" class="w-8 h-8 rounded-xl bg-brand-teal text-slate-950 font-black text-sm flex items-center justify-center shrink-0">1</div>
+            <div class="min-w-0">
+              <span class="text-[10px] uppercase font-mono font-bold text-brand-teal tracking-wider block">Phase 1</span>
+              <span id="stepTitle1" class="text-xs font-bold text-white truncate block">NIN &amp; Phone OTP Verification</span>
+            </div>
+          </div>
+
+          <!-- Step 2 Indicator -->
+          <div id="stepCard2" class="p-3 rounded-2xl bg-white/5 border border-white/10 opacity-50 transition-all flex items-center gap-3">
+            <div id="stepNum2" class="w-8 h-8 rounded-xl bg-white/10 text-white font-black text-sm flex items-center justify-center shrink-0">2</div>
+            <div class="min-w-0">
+              <span class="text-[10px] uppercase font-mono font-bold text-slate-400 tracking-wider block">Phase 2</span>
+              <span id="stepTitle2" class="text-xs font-bold text-slate-300 truncate block">Profile &amp; Solar Configuration</span>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <!-- Main Form Views Container -->
+      <div id="signupFormView" class="mt-6">
+
+        <!-- ========================================================================= -->
+        <!-- PHASE 1: IDENTITY & OTP VERIFICATION (NIN & PHONE)                        -->
+        <!-- ========================================================================= -->
+        <div id="signupPhase1" class="space-y-6">
+          <div class="p-5 sm:p-6 rounded-2xl bg-black/40 border border-brand-teal/30 space-y-5">
+            <div>
+              <h4 class="text-base font-heading font-extrabold text-white flex items-center gap-2">
+                <span>🛡️</span>
+                <span>Government National Identity (NIMC) Verification</span>
+              </h4>
+              <p class="text-xs text-brand-warm/75 mt-1">
+                Enter your 11-digit National Identification Number (NIN) and your active mobile phone number. When verified against the NIMC database, an OTP verification code will be sent to your phone.
+              </p>
+            </div>
+
+            <!-- Admin & Dev Sandbox Fast-Track Banner (Active in development & for Super Admins) -->
+            <div id="adminDevFastTrackBox" class="p-3 sm:p-3.5 rounded-xl bg-indigo-500/15 border border-indigo-500/35 flex items-center justify-between gap-3 text-xs">
+              <div class="flex items-center gap-2.5">
+                <span class="text-base">⚡</span>
+                <div>
+                  <div class="flex items-center gap-2">
+                    <strong class="text-white font-heading">Admin &amp; Dev Fast-Track Mode</strong>
+                    <span class="text-[9px] px-2 py-0.5 rounded bg-indigo-500/30 text-indigo-200 font-mono font-bold uppercase tracking-wider">Dev Sandbox</span>
+                  </div>
+                  <span class="text-[11px] text-indigo-300/80">Skip manual OTP entry &amp; advance straight to Phase 2 with verified credentials.</span>
+                </div>
+              </div>
+              <button type="button" onclick="adminFastTrackSignup()" class="px-3.5 py-2 rounded-lg bg-indigo-600 hover:bg-indigo-500 text-white font-bold text-xs shadow-md shadow-indigo-600/30 transition flex items-center gap-1.5 cursor-pointer shrink-0">
+                <span>Fast-Track &rarr;</span>
+              </button>
+            </div>
+
+            <!-- NIN Input Field -->
+            <div>
+              <label for="signupNIN" class="block text-brand-warm/90 font-bold mb-1.5 text-xs">
+                National Identification Number (NIN) <span class="text-brand-amber">* (11 Digits)</span>
+              </label>
+              <div class="relative">
+                <input type="text" id="signupNIN" maxlength="11" required
+                  placeholder="Enter 11-digit NIN (e.g. 11223344556)"
+                  oninput="handleNINInputChange(this.value)"
+                  class="w-full bg-black/60 border border-white/20 rounded-xl px-4 py-3 text-white placeholder-brand-warm/40 focus:border-brand-teal focus:ring-1 focus:ring-brand-teal focus:outline-none font-mono text-sm tracking-widest font-bold transition-all">
+                <span id="ninCharCount" class="absolute right-3 top-3 text-[10px] text-brand-warm/50 font-mono">0/11</span>
+              </div>
+
+              <!-- Quick Demo Test Profiles -->
+              <div class="mt-2.5 flex items-center gap-2 flex-wrap text-[10px] text-brand-warm/70">
+                <span class="font-medium text-brand-amber">⚡ Instant Demo Test Profiles:</span>
+                <button type="button" onclick="quickFillDemoNIN('11223344556', '08031234567')" class="px-2.5 py-1 rounded-lg bg-white/5 hover:bg-white/15 border border-white/10 text-brand-warm hover:text-white transition font-mono cursor-pointer">
+                  Babatunde (11223344556)
+                </button>
+                <button type="button" onclick="quickFillDemoNIN('99887766554', '08099887766')" class="px-2.5 py-1 rounded-lg bg-white/5 hover:bg-white/15 border border-white/10 text-brand-warm hover:text-white transition font-mono cursor-pointer">
+                  Dr. Zainab (99887766554)
+                </button>
+                <button type="button" onclick="quickFillDemoNIN('55443322110', '08055443322')" class="px-2.5 py-1 rounded-lg bg-white/5 hover:bg-white/15 border border-white/10 text-brand-warm hover:text-white transition font-mono cursor-pointer">
+                  Chief Emeka (55443322110)
+                </button>
+                <button type="button" onclick="quickFillDemoNIN('00000000000', '08000000000')" class="px-2.5 py-1 rounded-lg bg-rose-500/15 hover:bg-rose-500/25 border border-rose-500/40 text-rose-300 transition font-mono font-bold cursor-pointer" title="Test Red Flag when NIN is not in database">
+                  Test Invalid NIN (00000000000)
+                </button>
+              </div>
+            </div>
+
+            <!-- Phone Number Input Field -->
+            <div>
+              <label for="signupPhone" class="block text-brand-warm/90 font-bold mb-1.5 text-xs">
+                Primary Mobile Phone Number to Receive OTP <span class="text-brand-amber">*</span>
+              </label>
+              <input type="tel" id="signupPhone" required placeholder="e.g. 0803 123 4567 or +234803..."
+                class="w-full bg-black/60 border border-white/20 rounded-xl px-4 py-3 text-white placeholder-brand-warm/40 focus:border-brand-teal focus:ring-1 focus:ring-brand-teal focus:outline-none font-mono text-sm font-semibold transition-all">
+              <span class="text-[10px] text-brand-warm/60 mt-1 block">Your 6-digit one-time password (OTP) and monthly STS energy recharge tokens will be dispatched to this number.</span>
+            </div>
+
+            <!-- Send OTP Action Button -->
+            <button type="button" id="btnSendSignupOTP" onclick="handleSendSignupOTP()"
+              class="w-full py-3.5 rounded-xl bg-brand-teal hover:bg-emerald-400 text-brand-dark font-heading font-extrabold text-xs sm:text-sm flex items-center justify-center gap-2 transition shadow-lg shadow-brand-teal/20 cursor-pointer">
+              <i data-lucide="send" class="w-4 h-4"></i>
+              <span id="btnSendOtpText">Query NIMC Database &amp; Send OTP &rarr;</span>
+            </button>
+
+            <!-- Dynamic Status Banner (Flags RED if not found / Info banner) -->
+            <div id="ninStatusBanner" style="display: none;" class="p-3.5 rounded-xl text-xs transition-all"></div>
+
+            <!-- OTP Verification Box (Appears after NIN query is verified) -->
+            <div id="signupOtpBox" style="display: none;" class="p-5 rounded-2xl bg-brand-forest/60 border border-brand-teal/40 space-y-4 shadow-xl transition-all">
+              <div class="flex items-center justify-between pb-3 border-b border-white/10 text-xs flex-wrap gap-2">
+                <div class="flex items-center gap-2">
+                  <span class="w-3 h-3 rounded-full bg-emerald-400 status-pulse"></span>
+                  <span class="font-bold text-white">NIN Confirmed in National Database</span>
+                </div>
+                <span class="text-[10px] font-mono text-amber-300 px-2 py-0.5 rounded bg-amber-500/10 border border-amber-500/30">
+                  Sandbox Demo OTP: <strong>123456</strong>
+                </span>
+              </div>
+
+              <div>
+                <label for="signupOtpInput" class="block text-brand-warm/90 font-bold mb-1.5 text-xs">
+                  Enter 6-Digit SMS / WhatsApp OTP Code
+                </label>
+                <div class="flex gap-2">
+                  <input type="text" id="signupOtpInput" maxlength="6" placeholder="• • • • • •"
+                    oninput="this.value = this.value.replace(/\D/g, '')"
+                    class="flex-1 bg-black/80 border border-brand-teal/50 rounded-xl px-4 py-3 text-white placeholder-brand-warm/30 focus:border-brand-teal focus:outline-none font-mono text-center tracking-[0.5em] text-lg font-black transition-all">
+                  <button type="button" onclick="quickFillSignupOTP('123456')" class="px-3.5 py-2.5 rounded-xl bg-amber-500/20 hover:bg-amber-500/30 border border-amber-500/40 text-amber-300 text-xs font-mono font-bold transition shrink-0 cursor-pointer">
+                    ⚡ Auto-Fill 123456
+                  </button>
+                </div>
+              </div>
+
+              <div id="otpStatusMsg" style="display: none;" class="p-2.5 rounded-xl text-xs font-mono"></div>
+
+              <button type="button" id="btnVerifySignupOtp" onclick="handleVerifySignupOTP()"
+                class="w-full py-3.5 rounded-xl bg-emerald-500 hover:bg-emerald-400 text-brand-dark font-heading font-extrabold text-xs sm:text-sm flex items-center justify-center gap-2 transition shadow-lg shadow-emerald-500/25 cursor-pointer">
+                <i data-lucide="shield-check" class="w-4 h-4"></i>
+                <span>Confirm OTP &amp; Proceed to Profile Registration &rarr;</span>
+              </button>
+
+              <div class="text-center pt-1 text-xs text-brand-warm/60">
+                Didn't receive the code? 
+                <button type="button" onclick="handleSendSignupOTP()" class="text-brand-amber font-semibold hover:underline ml-1 cursor-pointer">
+                  Resend OTP Code
+                </button>
+              </div>
+            </div>
+
+            <!-- Green Tick Success Banner (Confirmed OK) -->
+            <div id="ninVerifiedSuccessBanner" style="display: none;" class="p-4 rounded-2xl bg-emerald-500/15 border-2 border-emerald-500 text-emerald-300 flex items-center justify-between gap-4 shadow-xl">
+              <div class="flex items-center gap-3">
+                <span class="w-9 h-9 rounded-full bg-emerald-500 text-slate-950 font-black text-lg flex items-center justify-center shrink-0">✓</span>
+                <div>
+                  <strong class="text-white text-sm block font-heading">National Identity &amp; Phone Verified! (OK)</strong>
+                  <span id="verifiedSuccessDetails" class="text-xs text-emerald-300 font-mono">NIMC Biometric Record Confirmed</span>
+                </div>
+              </div>
+              <button type="button" onclick="goToSignupPhase(2)" class="px-4 py-2 rounded-xl bg-emerald-500 text-slate-950 font-heading font-bold text-xs hover:bg-emerald-400 transition shrink-0 cursor-pointer">
+                Continue to Step 2 &rarr;
+              </button>
+            </div>
+
+          </div>
+
+          <!-- Existing Account Login Link -->
+          <div class="text-center text-xs text-brand-warm/70 pt-2">
+            Already registered? 
+            <button type="button" onclick="closeModal('signUpModal'); openModal('signInModal')" class="font-bold text-brand-amber hover:underline ml-1 cursor-pointer">
+              Sign In to Existing Account &rarr;
+            </button>
+          </div>
+        </div>
+
+        <!-- ========================================================================= -->
+        <!-- PHASE 2: AUTO-POPULATED PROFILE & SOLAR INSTALLATION DETAILS              -->
+        <!-- ========================================================================= -->
+        <div id="signupPhase2" style="display: none;" class="space-y-6">
+          <form id="customerSignUpForm" onsubmit="handleCustomerSignUp(event)" class="space-y-6 text-xs">
+            
+            <!-- Government Identity Locked Banner -->
+            <div class="p-4 rounded-2xl bg-emerald-950/40 border border-emerald-500/40 flex items-center justify-between gap-3 text-xs text-emerald-300">
+              <div class="flex items-center gap-2.5">
+                <span class="text-base">🔒</span>
+                <div>
+                  <strong class="text-white block font-heading">NIMC Verified Profile Locked</strong>
+                  <span class="text-[11px] text-emerald-400/90">Your legal name, gender, date of birth, and phone number were verified from government records and cannot be edited.</span>
+                </div>
+              </div>
+              <div class="flex items-center gap-2">
+                <button type="button" id="btnAdminDevFillProfile" onclick="adminFastFillPhase2()" class="px-2.5 py-1 rounded-lg bg-indigo-500/20 hover:bg-indigo-500/30 border border-indigo-500/40 text-indigo-200 text-[11px] font-semibold transition shrink-0 cursor-pointer" title="Auto-fill remaining fields for instant dev testing">
+                  ⚡ Dev Auto-Fill Profile
+                </button>
+                <button type="button" onclick="goToSignupPhase(1)" class="px-2.5 py-1 rounded-lg bg-white/10 hover:bg-white/20 text-white text-[11px] font-semibold transition shrink-0 cursor-pointer">
+                  ↺ Change NIN
+                </button>
+              </div>
+            </div>
+
+            <!-- UNEDITABLE AUTO-POPULATED IDENTITY FIELDS -->
+            <div class="p-5 rounded-2xl bg-black/40 border border-emerald-500/30 space-y-4">
+              <div class="flex items-center justify-between flex-wrap gap-2">
+                <div class="flex items-center gap-2">
+                  <span class="w-6 h-6 rounded-full bg-emerald-400 text-slate-950 font-black text-xs flex items-center justify-center">✓</span>
+                  <h4 class="text-sm font-heading font-bold text-white uppercase tracking-wider">Verified Government Credentials (Read-Only)</h4>
+                </div>
+                <span class="text-[10px] font-mono font-bold px-2 py-0.5 rounded bg-emerald-500/20 text-emerald-300 border border-emerald-500/30">NIMC Identity Active</span>
+              </div>
+
+              <!-- Biometric Photo & Verified Badge -->
+              <div class="flex flex-col sm:flex-row items-center gap-4 p-4 rounded-xl bg-white/5 border border-white/10">
+                <div class="w-20 h-20 sm:w-24 sm:h-24 rounded-full p-1 bg-gradient-to-tr from-brand-teal via-brand-amber to-brand-sky shadow-lg shadow-brand-teal/25 shrink-0">
+                  <img id="signupPassportImg" 
+                       src="https://images.unsplash.com/photo-1573496359142-b8d87734a5a2?auto=format&fit=crop&w=256&q=80" 
+                       alt="Customer Passport Photo" 
+                       class="w-full h-full rounded-full object-cover border-2 border-slate-900">
+                </div>
+                <div class="space-y-1 text-center sm:text-left flex-1">
+                  <div class="flex items-center gap-2 justify-center sm:justify-start">
+                    <h5 class="text-white font-bold text-sm" id="signupVerifiedFullname">Customer Legal Identity</h5>
+                    <span class="text-[9px] px-2 py-0.5 rounded-full bg-brand-teal/20 text-brand-teal font-mono font-bold">✓ Biometric Match</span>
+                  </div>
+                  <p class="text-[11px] text-brand-warm/75 leading-relaxed">
+                    Facial biometric verified with NIMC and synchronized to your personal Customer Portal.
+                  </p>
+                </div>
+              </div>
+
+              <!-- Auto-Populated Names (Read-Only) -->
+              <div class="grid grid-cols-1 sm:grid-cols-3 gap-3">
+                <div>
+                  <label for="signupFirstName" class="block text-brand-warm/70 font-semibold mb-1 flex items-center justify-between text-xs">
+                    <span>First Name</span>
+                    <span class="text-[9px] text-emerald-400 font-mono font-bold">✓ Verified 🔒</span>
+                  </label>
+                  <input type="text" id="signupFirstName" required readonly
+                    class="w-full bg-black/60 border border-emerald-500/30 rounded-xl px-3.5 py-2.5 text-white font-medium focus:outline-none cursor-not-allowed opacity-90">
+                </div>
+
+                <div>
+                  <label for="signupMiddleName" class="block text-brand-warm/70 font-semibold mb-1 flex items-center justify-between text-xs">
+                    <span>Middle Name</span>
+                    <span class="text-[9px] text-emerald-400 font-mono font-bold">✓ Verified 🔒</span>
+                  </label>
+                  <input type="text" id="signupMiddleName" readonly
+                    class="w-full bg-black/60 border border-emerald-500/30 rounded-xl px-3.5 py-2.5 text-white font-medium focus:outline-none cursor-not-allowed opacity-90">
+                </div>
+
+                <div>
+                  <label for="signupLastName" class="block text-brand-warm/70 font-semibold mb-1 flex items-center justify-between text-xs">
+                    <span>Surname / Last Name</span>
+                    <span class="text-[9px] text-emerald-400 font-mono font-bold">✓ Verified 🔒</span>
+                  </label>
+                  <input type="text" id="signupLastName" required readonly
+                    class="w-full bg-black/60 border border-emerald-500/30 rounded-xl px-3.5 py-2.5 text-white font-medium focus:outline-none cursor-not-allowed opacity-90">
+                </div>
+              </div>
+
+              <!-- Auto-Populated Gender & Date of Birth & Phone (Read-Only) -->
+              <div class="grid grid-cols-1 sm:grid-cols-3 gap-3">
+                <div>
+                  <label for="signupGender" class="block text-brand-warm/70 font-semibold mb-1 flex items-center justify-between text-xs">
+                    <span>Gender</span>
+                    <span class="text-[9px] text-emerald-400 font-mono font-bold">✓ Verified 🔒</span>
+                  </label>
+                  <input type="text" id="signupGender" required readonly
+                    class="w-full bg-black/60 border border-emerald-500/30 rounded-xl px-3.5 py-2.5 text-white font-medium focus:outline-none cursor-not-allowed opacity-90">
+                </div>
+
+                <div>
+                  <label for="signupDOB" class="block text-brand-warm/70 font-semibold mb-1 flex items-center justify-between text-xs">
+                    <span>Date of Birth</span>
+                    <span class="text-[9px] text-emerald-400 font-mono font-bold">✓ Verified 🔒</span>
+                  </label>
+                  <input type="text" id="signupDOB" required readonly
+                    class="w-full bg-black/60 border border-emerald-500/30 rounded-xl px-3.5 py-2.5 text-white font-mono focus:outline-none cursor-not-allowed opacity-90">
+                </div>
+
+                <div>
+                  <label for="signupVerifiedPhoneDisplay" class="block text-brand-warm/70 font-semibold mb-1 flex items-center justify-between text-xs">
+                    <span>Verified Phone</span>
+                    <span class="text-[9px] text-emerald-400 font-mono font-bold">✓ OTP Verified 🔒</span>
+                  </label>
+                  <input type="text" id="signupVerifiedPhoneDisplay" required readonly
+                    class="w-full bg-black/60 border border-emerald-500/30 rounded-xl px-3.5 py-2.5 text-white font-mono focus:outline-none cursor-not-allowed opacity-90">
+                </div>
+              </div>
+            </div>
+
+            <!-- REMAINING CUSTOMER PROFILE DATA: CONTACT & INSTALLATION -->
+            <div class="p-5 rounded-2xl bg-black/40 border border-white/10 space-y-4">
+              <div class="flex items-center gap-2">
+                <span class="w-6 h-6 rounded-full bg-brand-amber text-brand-dark font-bold text-xs flex items-center justify-center">2</span>
+                <h4 class="text-sm font-heading font-bold text-white uppercase tracking-wider">Contact &amp; Installation Site Engineering</h4>
+              </div>
+
+              <!-- Email & BVN -->
+              <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
+                <div>
+                  <label for="signupEmail" class="block text-brand-warm/80 font-semibold mb-1">
+                    Email Address * <span class="text-brand-warm/40 text-[10px]">(For monthly statements &amp; deed)</span>
+                  </label>
+                  <input type="email" id="signupEmail" required placeholder="e.g. yourname@domain.com"
+                    class="w-full bg-black/50 border border-white/15 rounded-xl px-3.5 py-2.5 text-white focus:border-brand-amber focus:outline-none">
+                </div>
+
+                <div>
+                  <label for="signupBVN" class="block text-brand-warm/70 font-semibold mb-1">
+                    Bank Verification Number (BVN) <span class="text-brand-warm/40">(Optional)</span>
+                  </label>
+                  <input type="text" id="signupBVN" maxlength="11" placeholder="11-digit BVN for tier-2 credit"
+                    class="w-full bg-black/50 border border-white/15 rounded-xl px-3.5 py-2.5 text-white font-mono focus:border-brand-teal focus:outline-none">
+                </div>
+              </div>
+
+              <!-- Address & State -->
+              <div class="grid grid-cols-1 sm:grid-cols-3 gap-3">
+                <div class="sm:col-span-2">
+                  <label for="signupAddress" class="block text-brand-warm/80 font-semibold mb-1">Installation Physical Address &amp; Nearest Landmark *</label>
+                  <input type="text" id="signupAddress" required placeholder="e.g. Plot 18, Admiralty Way, Lekki Phase 1"
+                    class="w-full bg-black/50 border border-white/15 rounded-xl px-3.5 py-2.5 text-white focus:border-brand-amber focus:outline-none">
+                </div>
+
+                <div>
+                  <label for="signupState" class="block text-brand-warm/80 font-semibold mb-1">State &amp; Solar Zone *</label>
+                  <select id="signupState" required onchange="updateSignupAmortization()"
+                    class="w-full bg-black/70 border border-white/15 rounded-xl px-3.5 py-2.5 text-white focus:border-brand-amber focus:outline-none">
+                    <option value="Lagos">Lagos (Coastal Zone • 4.5h PSH)</option>
+                    <option value="Abuja" selected>Abuja FCT (Middle Belt • 5.2h PSH)</option>
+                    <option value="Rivers">Rivers / Port Harcourt (Niger Delta • 3.8h PSH)</option>
+                    <option value="Kano">Kano / Northern Sahel (6.0h PSH)</option>
+                    <option value="Oyo">Oyo / Ibadan (South West • 4.8h PSH)</option>
+                    <option value="Enugu">Enugu (South East • 4.6h PSH)</option>
+                    <option value="Ogun">Ogun (Industrial Corridor • 4.5h PSH)</option>
+                    <option value="Delta">Delta (Warri/Asaba • 4.0h PSH)</option>
+                  </select>
+                </div>
+              </div>
+
+              <!-- Geo-Tag Coordinates -->
+              <div class="p-4 rounded-xl bg-black/60 border border-brand-teal/30 space-y-2.5">
+                <div class="flex items-center justify-between flex-wrap gap-2">
+                  <label class="text-white font-bold flex items-center gap-2 text-xs">
+                    <span class="w-2 h-2 rounded-full bg-brand-teal status-pulse"></span>
+                    <span>Installation Site Geo-Tag Coordinates (GIS Fleet Registry) *</span>
+                  </label>
+                  <button type="button" onclick="detectSignupGPS()" class="px-3 py-1 rounded-lg bg-brand-teal/20 text-brand-teal hover:bg-brand-teal/30 border border-brand-teal/40 text-[10px] font-bold font-mono transition flex items-center gap-1 cursor-pointer">
+                    <span>📍 Auto-Detect Site GPS</span>
+                  </button>
+                </div>
+                <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
+                  <div>
+                    <label for="signupLat" class="block text-[10px] text-brand-warm/70 uppercase tracking-wider mb-1">Site Latitude (°N)</label>
+                    <input type="number" step="0.000001" id="signupLat" required value="9.076500" placeholder="e.g. 9.076500"
+                      class="w-full bg-black/50 border border-white/20 rounded-xl px-3.5 py-2.5 text-white font-mono text-xs focus:border-brand-teal focus:outline-none">
+                  </div>
+                  <div>
+                    <label for="signupLng" class="block text-[10px] text-brand-warm/70 uppercase tracking-wider mb-1">Site Longitude (°E)</label>
+                    <input type="number" step="0.000001" id="signupLng" required value="7.398600" placeholder="e.g. 7.398600"
+                      class="w-full bg-black/50 border border-white/20 rounded-xl px-3.5 py-2.5 text-white font-mono text-xs focus:border-brand-teal focus:outline-none">
+                  </div>
+                </div>
+              </div>
+
+              <!-- Property & Building Type -->
+              <div class="grid grid-cols-1 sm:grid-cols-3 gap-3">
+                <div>
+                  <label for="signupPropertyType" class="block text-brand-warm/80 font-semibold mb-1">Property Ownership</label>
+                  <select id="signupPropertyType" class="w-full bg-black/70 border border-white/15 rounded-xl px-3.5 py-2.5 text-white focus:border-brand-amber focus:outline-none">
+                    <option value="OWNER">Owner-Occupied (Private Residence)</option>
+                    <option value="COMMERCIAL_OWNER">Commercial Freehold (Business Owner)</option>
+                    <option value="TENANT">Tenant (With Landlord Solar Consent)</option>
+                  </select>
+                </div>
+
+                <div>
+                  <label for="signupBuildingType" class="block text-brand-warm/80 font-semibold mb-1">Building Category</label>
+                  <select id="signupBuildingType" class="w-full bg-black/70 border border-white/15 rounded-xl px-3.5 py-2.5 text-white focus:border-brand-amber focus:outline-none">
+                    <option value="RESIDENTIAL_DUPLEX">4–5 Bedroom Duplex</option>
+                    <option value="RESIDENTIAL_FLAT">2–3 Bedroom Flat / Apartment</option>
+                    <option value="CLINIC_HOSPITAL">Medical Clinic / Maternity</option>
+                    <option value="PHARMACY_RETAIL">Pharmacy / Retail Supermarket</option>
+                    <option value="OFFICE_SCHOOL">Corporate Office / School</option>
+                    <option value="LIGHT_INDUSTRY">Light Industrial / Agro</option>
+                  </select>
+                </div>
+
+                <div>
+                  <label for="signupGridBand" class="block text-brand-warm/80 font-semibold mb-1">Current Grid Supply</label>
+                  <select id="signupGridBand" class="w-full bg-black/70 border border-white/15 rounded-xl px-3.5 py-2.5 text-white focus:border-brand-amber focus:outline-none">
+                    <option value="BAND_A">Band A (20+ Hours Power)</option>
+                    <option value="BAND_B">Band B (16–20 Hours Power)</option>
+                    <option value="BAND_C_D">Band C/D (Under 16 Hours)</option>
+                    <option value="OFF_GRID">100% Off-Grid (Generator Only)</option>
+                  </select>
+                </div>
+              </div>
+            </div>
+
+            <!-- SOLAR PACKAGE SELECTION & AMORTIZATION TERMS -->
+            <div class="p-5 rounded-2xl bg-black/40 border border-white/10 space-y-4">
+              <div class="flex items-center gap-2">
+                <span class="w-6 h-6 rounded-full bg-brand-teal text-brand-dark font-bold text-xs flex items-center justify-center">3</span>
+                <h4 class="text-sm font-heading font-bold text-white uppercase tracking-wider">Solar Architecture &amp; Lease Terms</h4>
+              </div>
+
+              <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
+                <div>
+                  <label for="signupPackage" class="block text-brand-warm/80 font-semibold mb-1">Target Solar Architecture</label>
+                  <select id="signupPackage" onchange="updateSignupAmortization()"
+                    class="w-full bg-black/70 border border-white/15 rounded-xl px-3.5 py-2.5 text-white focus:border-brand-teal focus:outline-none font-medium">
+                    <option value="3kVA" data-cash="2850000" data-down="855000" data-monthly="78500">3.0 kVA / 5.12 kWh LiFePO4 (Essential Home — ₦78,500/mo)</option>
+                    <option value="5kVA" selected data-cash="6300000" data-down="1890000" data-monthly="172000">5.0 kVA / 10.24 kWh LiFePO4 (Family Hybrid — ₦172,000/mo) ★ Recommended</option>
+                    <option value="10kVA" data-cash="11800000" data-down="3540000" data-monthly="325000">10.0 kVA / 20.48 kWh LiFePO4 (Business Solar — ₦325,000/mo)</option>
+                    <option value="20kVA" data-cash="24000000" data-down="7200000" data-monthly="650000">20.0 kVA+ Commercial 3-Phase Scalable (Structured PPA)</option>
+                  </select>
+                </div>
+
+                <div>
+                  <label for="signupTenure" class="block text-brand-warm/80 font-semibold mb-1">Payment Mode &amp; Lease Tenure</label>
+                  <select id="signupTenure" onchange="updateSignupAmortization()"
+                    class="w-full bg-black/70 border border-white/15 rounded-xl px-3.5 py-2.5 text-white focus:border-brand-teal focus:outline-none">
+                    <option value="36" selected>36-Month Lease-to-Own (Lowest Monthly)</option>
+                    <option value="24">24-Month Accelerated Lease-to-Own</option>
+                    <option value="12">12-Month Fast-Track Lease-to-Own</option>
+                    <option value="0">Outright Cash Purchase (100% Immediate Ownership)</option>
+                  </select>
+                </div>
+              </div>
+
+              <!-- Breakdown Card -->
+              <div class="p-4 rounded-xl bg-brand-forest/40 border border-brand-teal/30 grid grid-cols-2 sm:grid-cols-4 gap-3 text-center">
+                <div>
+                  <span class="block text-[10px] text-brand-warm/60 uppercase tracking-wider">Required Down Payment (30%)</span>
+                  <span id="signupDisplayDown" class="text-base sm:text-lg font-heading font-extrabold text-brand-amber font-mono">₦1,890,000</span>
+                </div>
+                <div>
+                  <span class="block text-[10px] text-brand-warm/60 uppercase tracking-wider">Equipment Insurance (1.5%)</span>
+                  <span id="signupDisplayInsurance" class="text-base sm:text-lg font-heading font-extrabold text-white font-mono">₦94,500</span>
+                </div>
+                <div>
+                  <span class="block text-[10px] text-brand-warm/60 uppercase tracking-wider">Monthly Installment</span>
+                  <span id="signupDisplayMonthly" class="text-base sm:text-lg font-heading font-extrabold text-brand-teal font-mono">₦172,000/mo</span>
+                </div>
+                <div>
+                  <span class="block text-[10px] text-brand-warm/60 uppercase tracking-wider">Est. Daily Equivalent</span>
+                  <span id="signupDisplayDaily" class="text-base sm:text-lg font-heading font-extrabold text-emerald-400 font-mono">~₦5,733/day</span>
+                </div>
+              </div>
+            </div>
+
+            <!-- PORTAL SECURITY & CONSENT -->
+            <div class="p-5 rounded-2xl bg-black/40 border border-white/10 space-y-4">
+              <div class="flex items-center gap-2">
+                <span class="w-6 h-6 rounded-full bg-brand-amber text-brand-dark font-bold text-xs flex items-center justify-center">4</span>
+                <h4 class="text-sm font-heading font-bold text-white uppercase tracking-wider">Portal Security &amp; Hardware Agreement</h4>
+              </div>
+
+              <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
+                <div>
+                  <label for="signupPassword" class="block text-brand-warm/80 font-semibold mb-1">Create Access Password *</label>
+                  <input type="password" id="signupPassword" required minlength="6" placeholder="At least 6 characters"
+                    class="w-full bg-black/50 border border-white/15 rounded-xl px-3.5 py-2.5 text-white focus:border-brand-teal focus:outline-none">
+                </div>
+
+                <div>
+                  <label for="signupConfirmPassword" class="block text-brand-warm/80 font-semibold mb-1">Confirm Access Password *</label>
+                  <input type="password" id="signupConfirmPassword" required minlength="6" placeholder="Repeat your password"
+                    class="w-full bg-black/50 border border-white/15 rounded-xl px-3.5 py-2.5 text-white focus:border-brand-teal focus:outline-none">
+                </div>
+              </div>
+
+              <!-- Agreements -->
+              <div class="space-y-2.5 pt-2 text-[11px] text-brand-warm/80">
+                <label class="flex items-start gap-2.5 cursor-pointer">
+                  <input type="checkbox" required class="mt-0.5 rounded border-white/30 text-brand-teal focus:ring-brand-teal shrink-0">
+                  <span>
+                    <strong class="text-white">Hardware Anti-Tamper &amp; Stay-Alive Protocol:</strong> I understand that the lower Growatt breaker shroud is sealed with serialized meter security cables, and an edge Modbus microcontroller enforces automated AC power delivery based on cleared token credits.
+                  </span>
+                </label>
+
+                <label class="flex items-start gap-2.5 cursor-pointer">
+                  <input type="checkbox" required class="mt-0.5 rounded border-white/30 text-brand-teal focus:ring-brand-teal shrink-0">
+                  <span>
+                    <strong class="text-white">Credit &amp; Identity Verification Authorization:</strong> I authorize SkyGrid Flex Solutions and licensed credit bureau partners to verify my National Identification Number (NIN) with NIMC and assess credit eligibility under Central Bank of Nigeria (CBN) regulations.
+                  </span>
+                </label>
+              </div>
+            </div>
+
+            <!-- Submit Button & Navigation -->
+            <div class="pt-2 flex flex-col gap-3">
+              <button type="submit" id="btnSubmitSignup"
+                class="w-full py-4 rounded-xl text-sm font-heading font-extrabold text-brand-dark bg-brand-teal hover:bg-emerald-400 shadow-xl shadow-brand-teal/20 transition-all hover:scale-[1.01] flex items-center justify-center gap-2 cursor-pointer">
+                <i data-lucide="check-circle" class="w-5 h-5"></i>
+                <span>Complete Registration &amp; Provision Dedicated Virtual Account</span>
+              </button>
+
+              <div class="text-center">
+                <button type="button" onclick="goToSignupPhase(1)" class="text-xs text-brand-warm/60 hover:text-white transition cursor-pointer">
+                  &larr; Back to Phase 1 (NIN &amp; Phone Verification)
+                </button>
+              </div>
+            </div>
+
+          </form>
+        </div>
+
+      </div>
+
+      <!-- Sign Up Success / Dedicated Virtual Account (DVA) Welcome View -->
+      <div id="signupSuccessView" class="hidden text-center py-6 sm:py-10 space-y-6">
+        <div class="w-16 h-16 rounded-3xl bg-emerald-500/20 border border-emerald-500/30 flex items-center justify-center text-emerald-400 mx-auto text-2xl shadow-lg shadow-emerald-500/20">
+          ✓
+        </div>
+
+        <div class="space-y-2">
+          <span class="px-3 py-1 rounded-full text-xs font-bold bg-brand-teal/20 text-brand-teal border border-brand-teal/30 uppercase tracking-widest font-mono">
+            NIMC Identity Verified • Account Active
+          </span>
+          <h3 class="text-2xl sm:text-3xl font-heading font-extrabold text-white">
+            Welcome to SkyGrid, <span id="successCustomerName" class="text-brand-amber">Customer</span>!
+          </h3>
+          <p class="text-xs sm:text-sm text-brand-warm/80 max-w-lg mx-auto">
+            Your application for the <strong id="successPackageTitle" class="text-white">Growatt Solar System</strong> has been approved. Your Dedicated Virtual Account (DVA) is live:
+          </p>
+        </div>
+
+        <!-- Dedicated Virtual Account (DVA) Banking Card -->
+        <div class="max-w-md mx-auto p-6 rounded-2xl bg-black/60 border border-brand-teal/40 text-left space-y-4 shadow-2xl">
+          <div class="flex items-center justify-between pb-3 border-b border-white/10">
+            <div>
+              <span class="text-[10px] text-brand-warm/60 uppercase tracking-wider block">Dedicated Virtual Account (DVA)</span>
+              <span class="text-xs font-bold text-brand-teal">Moniepoint MFB / Paystack Titan</span>
+            </div>
+            <span class="px-2 py-0.5 rounded text-[10px] font-mono bg-emerald-500/20 text-emerald-400">Instant Automated Credit</span>
+          </div>
+
+          <div class="space-y-1">
+            <span class="text-[11px] text-brand-warm/70 block">Virtual Account Number:</span>
+            <div class="flex items-center justify-between bg-white/5 p-3 rounded-xl border border-white/10">
+              <span id="successDVANumber" class="text-2xl font-mono font-extrabold text-brand-amber tracking-wider">9820-384-912</span>
+              <button type="button" onclick="copyDVANumber()" class="px-3 py-1.5 rounded-lg bg-brand-teal/20 text-brand-teal hover:bg-brand-teal hover:text-brand-dark transition text-[11px] font-bold cursor-pointer">
+                Copy
+              </button>
+            </div>
+          </div>
+
+          <div class="grid grid-cols-2 gap-2 text-[11px]">
+            <div>
+              <span class="text-brand-warm/60 block">Beneficiary Name:</span>
+              <span id="successBeneficiaryName" class="text-white font-semibold">SkyGrid PAYG / Customer</span>
+            </div>
+            <div>
+              <span class="text-brand-warm/60 block">30% Down Payment:</span>
+              <span id="successDownPayment" class="text-brand-amber font-mono font-bold">₦1,890,000</span>
+            </div>
+          </div>
+
+          <!-- Installation Site & Geo-Tag Summary -->
+          <div class="p-3 rounded-xl bg-white/5 border border-white/10 space-y-1.5 text-left text-[11px]">
+            <div class="flex items-center justify-between">
+              <span class="text-brand-warm/60 uppercase tracking-wider text-[10px] font-mono">📍 Installation Site &amp; Geo-Tag:</span>
+              <span id="successGeoTagBadge" class="px-2 py-0.5 rounded text-[9px] font-mono bg-brand-teal/20 text-brand-teal font-bold border border-brand-teal/30">GIS Geo-Locked</span>
+            </div>
+            <div class="text-white font-medium truncate" id="successSiteAddress">Abuja FCT, Nigeria</div>
+            <div class="font-mono text-emerald-400 text-[10px] flex items-center gap-1.5" id="successGeoTag">
+              <span>🌐</span>
+              <span id="successGeoTagCoords">9.076500°N, 7.398600°E</span>
+              <a id="successMapsLink" href="https://maps.google.com/?q=9.076500,7.398600" target="_blank" rel="noopener noreferrer" class="text-brand-amber underline ml-auto text-[9px] hover:text-amber-300">View Satellite Map &rarr;</a>
+            </div>
+          </div>
+
+          <div class="p-2.5 rounded-xl bg-brand-forest/60 border border-brand-teal/20 text-[10px] text-brand-warm/80">
+            Transfer your down payment directly from any Nigerian bank app. Your hardware commissioning team will be dispatched immediately upon payment confirmation.
+          </div>
+        </div>
+
+        <div class="flex flex-col sm:flex-row items-center justify-center gap-3 pt-4">
+          <button type="button" onclick="launchCustomerPortalFromSignup()"
+            class="px-8 py-3.5 rounded-xl text-xs sm:text-sm font-heading font-extrabold text-brand-dark bg-brand-amber hover:bg-amber-400 transition-all hover:scale-105 shadow-lg shadow-brand-amber/20 cursor-pointer">
+            Open Your Live Customer Portal &rarr;
+          </button>
+          <button type="button" onclick="closeModal('signUpModal')"
+            class="px-6 py-3.5 rounded-xl text-xs sm:text-sm font-semibold text-white bg-white/10 hover:bg-white/20 border border-white/15 transition cursor-pointer">
+            Close &amp; Return to Home
+          </button>
+        </div>
+      </div>
+
+    </div>
+  </div>
+{{end}}
