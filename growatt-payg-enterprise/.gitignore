@@ -1,4 +1,4 @@
-core-backend/bin/
+backend/bin/
 bin/
 .venv/
 *.test

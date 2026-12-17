@@ -20,8 +20,8 @@ lsof -ti:8080 | xargs -r kill -9 2>/dev/null || true
 lsof -ti:8000 | xargs -r kill -9 2>/dev/null || true
 
 # Terminate named Go and Python binaries
-pkill -9 -f "api-server" 2>/dev/null || true
-pkill -9 -f "cmd/api-server" 2>/dev/null || true
+pkill -9 -f "api" 2>/dev/null || true
+pkill -9 -f "cmd/api" 2>/dev/null || true
 pkill -9 -f "mqtt-gateway" 2>/dev/null || true
 pkill -9 -f "cron-scheduler" 2>/dev/null || true
 pkill -9 -f "app.main:app" 2>/dev/null || true

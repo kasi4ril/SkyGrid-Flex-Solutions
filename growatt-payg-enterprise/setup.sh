@@ -59,15 +59,15 @@ echo ""
 echo "⚡ Preparing Go Core Backend..."
 if command -v go >/dev/null 2>&1; then
     (
-        cd "$ROOT_DIR/core-backend"
+        cd "$ROOT_DIR/backend"
         echo "📦 Downloading Go modules..."
         go mod download 2>/dev/null || true
         echo "🔨 Compiling Go microservice binaries into bin/..."
         mkdir -p bin
-        GOTOOLCHAIN=local CGO_ENABLED=0 go build -o bin/api-server ./cmd/api-server/main.go || true
-        GOTOOLCHAIN=local CGO_ENABLED=0 go build -o bin/mqtt-gateway ./cmd/mqtt-gateway/main.go || true
-        GOTOOLCHAIN=local CGO_ENABLED=0 go build -o bin/cron-scheduler ./cmd/cron-scheduler/main.go || true
-        echo "✅ Go binaries built in $ROOT_DIR/core-backend/bin/"
+        GOTOOLCHAIN=local CGO_ENABLED=0 go build -o bin/api ./cmd/api || true
+        GOTOOLCHAIN=local CGO_ENABLED=0 go build -o bin/mqtt-gateway ./cmd/mqtt-gateway || true
+        GOTOOLCHAIN=local CGO_ENABLED=0 go build -o bin/cron-scheduler ./cmd/cron-scheduler || true
+        echo "✅ Go binaries built in $ROOT_DIR/backend/bin/"
     )
 else
     echo "ℹ️  Go toolchain not found locally; services will run via docker or precompiled binaries."

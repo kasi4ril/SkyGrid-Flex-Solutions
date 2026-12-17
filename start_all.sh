@@ -53,8 +53,8 @@ fuser -k -9 8080/tcp 2>/dev/null || true
 fuser -k -9 8000/tcp 2>/dev/null || true
 lsof -ti:8080 | xargs -r kill -9 2>/dev/null || true
 lsof -ti:8000 | xargs -r kill -9 2>/dev/null || true
-pkill -9 -f "api-server" 2>/dev/null || true
-pkill -9 -f "cmd/api-server" 2>/dev/null || true
+pkill -9 -f "api" 2>/dev/null || true
+pkill -9 -f "cmd/api" 2>/dev/null || true
 pkill -9 -f "mqtt-gateway" 2>/dev/null || true
 pkill -9 -f "cron-scheduler" 2>/dev/null || true
 pkill -9 -f "app.main:app" 2>/dev/null || true
@@ -128,13 +128,13 @@ PIDS+=($!)
 # 3. Core Go API Server
 echo "⚡ [3/4] Starting Core Go API Server on http://localhost:8080..."
 (
-    cd "$ROOT_DIR/core-backend"
-    if [ -x "bin/api-server" ]; then
-        exec ./bin/api-server
+    cd "$ROOT_DIR/backend"
+    if [ -x "bin/api" ]; then
+        exec ./bin/api
     elif command -v go >/dev/null 2>&1; then
-        exec go run ./cmd/api-server/main.go
+        exec go run ./cmd/api
     else
-        echo "❌ Error: 'go' toolchain not installed and precompiled bin/api-server not found."
+        echo "❌ Error: 'go' toolchain not installed and precompiled bin/api not found."
         echo "💡 Install Go (https://go.dev/doc/install) to run the Core API."
         exit 1
     fi
@@ -144,11 +144,11 @@ PIDS+=($!)
 # 4. Background Workers (MQTT Gateway & Cron Scheduler)
 echo "📡 [4/4] Starting Background Workers (MQTT Gateway & Cron Scheduler)..."
 (
-    cd "$ROOT_DIR/core-backend"
+    cd "$ROOT_DIR/backend"
     if [ -x "bin/mqtt-gateway" ]; then
         exec ./bin/mqtt-gateway
     elif command -v go >/dev/null 2>&1; then
-        exec go run ./cmd/mqtt-gateway/main.go
+        exec go run ./cmd/mqtt-gateway
     else
         echo "❌ Error: Neither prebuilt bin/mqtt-gateway nor 'go' command found."
         exit 1
@@ -157,11 +157,11 @@ echo "📡 [4/4] Starting Background Workers (MQTT Gateway & Cron Scheduler)..."
 PIDS+=($!)
 
 (
-    cd "$ROOT_DIR/core-backend"
+    cd "$ROOT_DIR/backend"
     if [ -x "bin/cron-scheduler" ]; then
         exec ./bin/cron-scheduler
     elif command -v go >/dev/null 2>&1; then
-        exec go run ./cmd/cron-scheduler/main.go
+        exec go run ./cmd/cron-scheduler
     else
         echo "❌ Error: Neither prebuilt bin/cron-scheduler nor 'go' command found."
         exit 1

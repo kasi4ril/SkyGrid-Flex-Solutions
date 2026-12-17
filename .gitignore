@@ -21,7 +21,7 @@ build/
 *.egg-info/
 
 # Go Binaries & Cache
-core-backend/bin/
+backend/bin/
 *.test
 *.out
 

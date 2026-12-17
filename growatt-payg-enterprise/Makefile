@@ -13,7 +13,7 @@ help:
 	@echo "  make migrate       - Run database migrations manually"
 	@echo "  make test-vfs      - Run atomic VFS unit and concurrency tests"
 	@echo "  make test-usecases - Run sizing calculator and guardrail tests"
-	@echo "  make test-backend  - Run all Go core-backend tests"
+	@echo "  make test-backend  - Run all Go backend tests"
 	@echo "  make test          - Run all tests"
 	@echo "  make build         - Compile all Go binaries"
 	@echo "  make run-api       - Run API server locally"
@@ -36,21 +36,24 @@ restart:
 	$(COMPOSE) restart
 
 migrate:
-	@echo "Applying PostgreSQL schema migrations..."
-	@PGPASSWORD=$${POSTGRES_PASSWORD:-payg_secure_pass_2026} psql -h $${POSTGRES_HOST:-localhost} -p $${POSTGRES_PORT:-5432} -U $${POSTGRES_USER:-payg_admin} -d $${POSTGRES_DB:-payg_enterprise} -f core-backend/migrations/001_init_schema.sql || \
-	docker exec -i payg_timescale_postgres psql -U payg_admin -d payg_enterprise < core-backend/migrations/001_init_schema.sql
+	@echo "Applying PostgreSQL schema migrations (lexical order)..."
+	@for f in backend/migrations/0*.sql; do \
+		echo "  -> $$f"; \
+		PGPASSWORD=$${POSTGRES_PASSWORD:-payg_secure_pass_2026} psql -h $${POSTGRES_HOST:-localhost} -p $${POSTGRES_PORT:-5432} -U $${POSTGRES_USER:-payg_admin} -d $${POSTGRES_DB:-payg_enterprise} -v ON_ERROR_STOP=1 -f "$$f" || \
+		docker exec -i payg_timescale_postgres psql -U payg_admin -d payg_enterprise -v ON_ERROR_STOP=1 < "$$f"; \
+	done
 
 test-vfs:
 	@echo "Running VFS Unit and Atomic Concurrency Tests..."
-	cd core-backend && $(GO_ENV) go test -v ./internal/adapters/vfs_store/...
+	cd backend && $(GO_ENV) go test -v ./tests/unit/...
 
 test-usecases:
 	@echo "Running Usecases (Sizing Calculator & Nigerian Guardrails) Tests..."
-	cd core-backend && $(GO_ENV) go test -v ./internal/usecases/...
+	cd backend && $(GO_ENV) go test -v ./tests/...
 
 test-backend:
 	@echo "Running all backend tests..."
-	cd core-backend && $(GO_ENV) go test -v ./...
+	cd backend && $(GO_ENV) go test -v ./...
 
 test-forecasting:
 	@echo "Running Python Intelligence Engine Forecasting Tests..."
@@ -60,11 +63,11 @@ test: test-vfs test-usecases test-forecasting
 
 build:
 	@echo "Building Go binaries..."
-	mkdir -p core-backend/bin
-	cd core-backend && $(GO_ENV) go build -o bin/api-server ./cmd/api-server/main.go
-	cd core-backend && $(GO_ENV) go build -o bin/mqtt-gateway ./cmd/mqtt-gateway/main.go
-	cd core-backend && $(GO_ENV) go build -o bin/cron-scheduler ./cmd/cron-scheduler/main.go
-	@echo "Build complete. Artifacts in core-backend/bin/"
+	mkdir -p backend/bin
+	cd backend && $(GO_ENV) go build -o bin/api ./cmd/api
+	cd backend && $(GO_ENV) go build -o bin/mqtt-gateway ./cmd/mqtt-gateway
+	cd backend && $(GO_ENV) go build -o bin/cron-scheduler ./cmd/cron-scheduler
+	@echo "Build complete. Artifacts in backend/bin/"
 
 start:
 	./start_all.sh
@@ -73,18 +76,18 @@ stop:
 	./stop_all.sh
 
 run-api:
-	cd core-backend && $(GO_ENV) go run ./cmd/api-server/main.go
+	cd backend && $(GO_ENV) go run ./cmd/api
 
 run-mqtt:
-	cd core-backend && $(GO_ENV) go run ./cmd/mqtt-gateway/main.go
+	cd backend && $(GO_ENV) go run ./cmd/mqtt-gateway
 
 run-cron:
-	cd core-backend && $(GO_ENV) go run ./cmd/cron-scheduler/main.go
+	cd backend && $(GO_ENV) go run ./cmd/cron-scheduler
 
 run-python:
 	cd intelligence-engine && PYTHONPATH=. .venv/bin/uvicorn app.main:app --host 0.0.0.0 --port 8000 --reload
 
 clean:
-	rm -rf core-backend/bin/
+	rm -rf backend/bin/
 	rm -rf data/vfs/
 
