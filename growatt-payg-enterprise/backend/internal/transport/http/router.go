@@ -19,6 +19,7 @@ type RouterDeps struct {
 	AuthMiddleware       *middleware.AuthMiddleware
 	OnboardingHandler    *handlers.StaffOnboardingHandler
 	PublicHandler        *handlers.PublicShowroomHandler
+	CustomerKYCProfile   *handlers.CustomerKYCProfileHandler
 	FintechHandler       *handlers.FintechPaymentHandler
 	AdminFieldHandler    *handlers.AdminAndFieldHandler
 	AnalyticsHandler     *handlers.CustomerAnalyticsHandler
@@ -63,9 +64,25 @@ func NewRouter(deps RouterDeps) http.Handler {
 		mux.HandleFunc("/api/v1/public/contact", withCORS(deps.PublicHandler.HandleContactInquiry))
 		mux.HandleFunc("/api/v1/public/verify-nin", withCORS(deps.PublicHandler.HandleVerifyNIN))
 		mux.HandleFunc("/api/v1/kyc/verify-nin", withCORS(deps.PublicHandler.HandleVerifyNIN))
+		mux.HandleFunc("/api/v1/public/signup/send-otp", withCORS(deps.PublicHandler.HandleSignupSendOTP))
+		mux.HandleFunc("/api/v1/public/signup/verify-otp", withCORS(deps.PublicHandler.HandleSignupVerifyOTP))
 		mux.HandleFunc("/api/v1/public/register-customer", withCORS(deps.PublicHandler.HandleRegisterCustomer))
 		mux.HandleFunc("/api/v1/auth/register-customer", withCORS(deps.PublicHandler.HandleRegisterCustomer))
 		mux.HandleFunc("/api/v1/customers/register", withCORS(deps.PublicHandler.HandleRegisterCustomer))
+	}
+
+	// --- Customer profile, KYC (liveness) & wallet gating ---
+	if deps.CustomerKYCProfile != nil {
+		mux.HandleFunc("/api/v1/customers/", withCORS(func(w http.ResponseWriter, r *http.Request) {
+			switch {
+			case strings.HasSuffix(r.URL.Path, "/profile"):
+				deps.CustomerKYCProfile.HandleGetProfile(w, r)
+			case strings.HasSuffix(r.URL.Path, "/kyc"):
+				deps.CustomerKYCProfile.HandleCompleteKYC(w, r)
+			default:
+				writeJSON(w, http.StatusNotFound, map[string]any{"status": "error", "message": "endpoint not found"})
+			}
+		}))
 	}
 
 	// --- Multi-Rail Webhooks, DVAs & Nigerian KYC Underwriting ---

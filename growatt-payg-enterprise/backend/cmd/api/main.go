@@ -91,7 +91,10 @@ func main() {
 	// 4. Transport handlers
 	authMiddleware := middleware.NewAuthMiddleware(authService)
 	onboardingHandler := handlers.NewStaffOnboardingHandler(iamRepo, authService)
-	publicHandler := handlers.NewPublicShowroomHandler(sizingService, iamRepo, authService)
+	signupService := service.NewSignupService(appEnv)
+	customerService := service.NewCustomerService(paymentEngine)
+	publicHandler := handlers.NewPublicShowroomHandler(sizingService, iamRepo, authService, signupService, customerService, getEnv("TURNSTILE_SECRET_KEY", ""))
+	customerKYCProfileHandler := handlers.NewCustomerKYCProfileHandler(customerService, signupService)
 	fintechHandler := handlers.NewFintechPaymentHandler(paymentEngine, ledgerProcessor, kycService)
 	adminFieldHandler := handlers.NewAdminAndFieldHandler(telemetryProc)
 	analyticsHandler := handlers.NewCustomerAnalyticsHandler(vfsManager, vfsRoot)
@@ -132,6 +135,7 @@ func main() {
 		AuthMiddleware:      authMiddleware,
 		OnboardingHandler:   onboardingHandler,
 		PublicHandler:       publicHandler,
+		CustomerKYCProfile:  customerKYCProfileHandler,
 		FintechHandler:      fintechHandler,
 		AdminFieldHandler:   adminFieldHandler,
 		AnalyticsHandler:    analyticsHandler,

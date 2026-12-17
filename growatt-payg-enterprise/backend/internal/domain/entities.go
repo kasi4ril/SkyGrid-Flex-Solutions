@@ -186,4 +186,12 @@ type CustomerRegistrationRequest struct {
 	DownPaymentNGN    string  `json:"down_payment_ngn"`
 	MonthlyInstallNGN string  `json:"monthly_installment_ngn"`
 	TotalAssetCostNGN string  `json:"total_asset_cost_ngn"`
+
+	// OTPVerificationToken is issued by POST /api/v1/public/signup/verify-otp
+	// after the NIN is confirmed in the NIMC registry and the phone OTP is
+	// verified. Registration is rejected without a valid token.
+	OTPVerificationToken string `json:"otp_verification_token"`
+	// TurnstileToken is the Cloudflare Turnstile response token when a site
+	// key is configured.
+	TurnstileToken string `json:"turnstile_token,omitempty"`
 }

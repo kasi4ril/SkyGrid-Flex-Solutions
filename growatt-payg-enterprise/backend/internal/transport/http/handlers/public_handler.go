@@ -17,9 +17,12 @@ import (
 // PublicShowroomHandler serves unauthenticated public showroom requests:
 // catalog discovery, real-time electrical sizing, ROI comparison, and site audit booking.
 type PublicShowroomHandler struct {
-	calculator  *service.SizingCalculatorService
-	iamRepo     postgres.IAMRepository
-	authService *service.AuthService
+	calculator     *service.SizingCalculatorService
+	iamRepo        postgres.IAMRepository
+	authService    *service.AuthService
+	signupService  *service.SignupService
+	customerService *service.CustomerService
+	turnstileSecret string
 }
 
 // NewPublicShowroomHandler constructs a new PublicShowroomHandler instance.
@@ -31,11 +34,25 @@ func NewPublicShowroomHandler(
 		calculator: calculator,
 	}
 	for _, opt := range optionalServices {
-		if repo, ok := opt.(postgres.IAMRepository); ok {
-			handler.iamRepo = repo
-		} else if auth, ok := opt.(*service.AuthService); ok {
-			handler.authService = auth
+		switch svc := opt.(type) {
+		case postgres.IAMRepository:
+			handler.iamRepo = svc
+		case *service.AuthService:
+			handler.authService = svc
+		case *service.SignupService:
+			handler.signupService = svc
+		case *service.CustomerService:
+			handler.customerService = svc
+		case string:
+			handler.turnstileSecret = svc
 		}
+	}
+	if handler.signupService == nil {
+		env := "development"
+		if handler.authService != nil {
+			env = handler.authService.Environment()
+		}
+		handler.signupService = service.NewSignupService(env)
 	}
 	return handler
 }
@@ -163,9 +180,10 @@ func (h *PublicShowroomHandler) HandleContactInquiry(w http.ResponseWriter, r *h
 	})
 }
 
-// HandleRegisterCustomer serves POST /api/v1/public/register-customer
-// Registers a new customer, verifies credit via NIMC NIN, provisions a Dedicated Virtual Account (DVA),
-// and assigns a deterministic Growatt PAYG device ID and 20-digit STS token.
+// HandleRegisterCustomer serves POST /api/v1/public/register-customer.
+// Creates the customer portal account after NIN + phone OTP verification. A
+// Dedicated Virtual Account (wallet) is NOT created here — it is provisioned
+// only after KYC, including liveness validation, is completed.
 func (h *PublicShowroomHandler) HandleRegisterCustomer(w http.ResponseWriter, r *http.Request) {
 	if r.Method != http.MethodPost {
 		writeJSONError(w, http.StatusMethodNotAllowed, "method not allowed")
@@ -178,9 +196,54 @@ func (h *PublicShowroomHandler) HandleRegisterCustomer(w http.ResponseWriter, r 
 		return
 	}
 
-	if strings.TrimSpace(req.FirstName) == "" || strings.TrimSpace(req.LastName) == "" || strings.TrimSpace(req.Phone) == "" {
-		writeJSONError(w, http.StatusBadRequest, "first_name, last_name, and phone are mandatory")
+	if strings.TrimSpace(req.OTPVerificationToken) == "" {
+		writeJSONError(w, http.StatusBadRequest, "phone OTP verification is required before registering; please verify your NIN and phone OTP first")
 		return
+	}
+
+	verification, err := h.signupService.ConsumeToken(req.OTPVerificationToken)
+	if err != nil {
+		writeJSONError(w, http.StatusUnauthorized, err.Error())
+		return
+	}
+
+	if strings.TrimSpace(req.Email) == "" || !strings.Contains(req.Email, "@") {
+		writeJSONError(w, http.StatusBadRequest, "a valid email address is required")
+		return
+	}
+	if strings.TrimSpace(req.Password) == "" {
+		writeJSONError(w, http.StatusBadRequest, "a password is required")
+		return
+	}
+
+	// Use the NIMC-verified identity as the source of truth for legal names.
+	firstName := strings.TrimSpace(verification.Identity.FirstName)
+	middleName := strings.TrimSpace(verification.Identity.MiddleName)
+	lastName := strings.TrimSpace(verification.Identity.LastName)
+	dob := strings.TrimSpace(req.DOB)
+	if dob == "" {
+		dob = verification.Identity.DOB
+	}
+	gender := strings.TrimSpace(req.Gender)
+	if gender == "" {
+		gender = verification.Identity.Gender
+	}
+	phone := strings.TrimSpace(verification.Phone)
+	fullName := strings.TrimSpace(fmt.Sprintf("%s %s", firstName, lastName))
+	if middleName != "" {
+		fullName = strings.TrimSpace(fmt.Sprintf("%s %s %s", firstName, middleName, lastName))
+	}
+
+	email := strings.TrimSpace(strings.ToLower(req.Email))
+	if h.iamRepo != nil {
+		if existing, err := h.iamRepo.GetUserByEmail(r.Context(), email); err == nil && existing != nil {
+			writeJSONError(w, http.StatusConflict, "an account with this email already exists")
+			return
+		}
+		if existing, err := h.iamRepo.GetUserByPhone(r.Context(), phone); err == nil && existing != nil {
+			writeJSONError(w, http.StatusConflict, "an account with this phone number already exists")
+			return
+		}
 	}
 
 	rawUUID := generateUUID()
@@ -191,65 +254,89 @@ func (h *PublicShowroomHandler) HandleRegisterCustomer(w http.ResponseWriter, r 
 	}
 	contractID := fmt.Sprintf("CTR-%s-2026-%s", stateCode, strings.ToUpper(rawUUID[9:13]))
 	deviceID := fmt.Sprintf("DEV-%s-GROWATT-%s", strings.ToUpper(rawUUID[14:18]), strings.ToUpper(rawUUID[19:23]))
-	dvaNumber := fmt.Sprintf("9820%06d", (time.Now().UnixNano()/1000)%900000+100000)
 
-	// Generate 20-digit STS Token
-	p1 := (time.Now().UnixNano() / 1000) % 9000 + 1000
-	p2 := (time.Now().UnixNano() / 2000) % 9000 + 1000
-	p3 := (time.Now().UnixNano() / 3000) % 9000 + 1000
-	p4 := (time.Now().UnixNano() / 4000) % 9000 + 1000
-	p5 := (time.Now().UnixNano() / 5000) % 9000 + 1000
-	stsToken := fmt.Sprintf("%04d - %04d - %04d - %04d - %04d", p1, p2, p3, p4, p5)
+	passwordHash, err := h.hashPassword(req.Password)
+	if err != nil {
+		writeJSONError(w, http.StatusBadRequest, err.Error())
+		return
+	}
 
-	fullName := fmt.Sprintf("%s %s", strings.TrimSpace(req.FirstName), strings.TrimSpace(req.LastName))
+	now := time.Now().UTC()
+	newUser := &domain.User{
+		ID:              customerID,
+		Email:           email,
+		Phone:           phone,
+		PasswordHash:    passwordHash,
+		UserType:        domain.UserTypeCustomer,
+		Status:          domain.UserStatusActive,
+		EmailVerifiedAt: &now,
+		PhoneVerifiedAt: &now,
+		MFAEnabled:      true,
+		PreferredMFA:    string(domain.MFAChannelEmailAndSMS),
+		CreatedAt:       now,
+		UpdatedAt:       now,
+	}
 
-	// Persist customer account in IAM Repository if available
-	if h.iamRepo != nil && strings.TrimSpace(req.Email) != "" {
-		email := strings.TrimSpace(strings.ToLower(req.Email))
-		password := req.Password
-		if strings.TrimSpace(password) == "" {
-			password = "SkyGrid@Customer2026!"
+	if h.iamRepo != nil {
+		if err := h.iamRepo.CreateUser(r.Context(), newUser); err != nil {
+			writeJSONError(w, http.StatusConflict, err.Error())
+			return
 		}
-		passwordHash := password
-		if h.authService != nil {
-			if hashed, err := h.authService.HashPassword(password); err == nil {
-				passwordHash = hashed
-			}
-		}
-		now := time.Now().UTC()
-		newUser := &domain.User{
-			ID:              customerID,
-			Email:           email,
-			Phone:           strings.TrimSpace(req.Phone),
-			PasswordHash:    passwordHash,
-			UserType:        domain.UserTypeCustomer,
-			Status:          domain.UserStatusActive,
-			EmailVerifiedAt: &now,
-			PhoneVerifiedAt: &now,
-			MFAEnabled:      true,
-			PreferredMFA:    string(domain.MFAChannelEmailAndSMS),
-			CreatedAt:       now,
-			UpdatedAt:       now,
-		}
-		_ = h.iamRepo.CreateUser(r.Context(), newUser)
 		if role, err := h.iamRepo.GetRoleBySlug(r.Context(), domain.RoleCustomer); err == nil && role != nil {
 			_ = h.iamRepo.AssignRoleToUser(r.Context(), newUser.ID, role.ID, nil)
 		}
 	}
 
+	ninHash := service.HashNINForSignup(verification.NIN)
+	ninLast4 := verification.NIN
+	if len(ninLast4) >= 4 {
+		ninLast4 = ninLast4[len(ninLast4)-4:]
+	}
+
+	profile := &domain.CustomerProfile{
+		CustomerID:        customerID,
+		UserID:            customerID,
+		FirstName:         firstName,
+		MiddleName:        middleName,
+		LastName:          lastName,
+		FullName:          fullName,
+		DOB:               dob,
+		Gender:            gender,
+		Phone:             phone,
+		Email:             email,
+		NINHash:           ninHash,
+		NINLast4:          ninLast4,
+		StateRegion:       req.StateRegion,
+		StreetAddress:     req.StreetAddress,
+		GPSLat:            req.GPSLat,
+		GPSLng:            req.GPSLng,
+		PackageCode:       req.PackageCode,
+		PackageName:       req.PackageName,
+		DownPaymentNGN:    req.DownPaymentNGN,
+		MonthlyInstallNGN: req.MonthlyInstallNGN,
+		TotalAssetCostNGN: req.TotalAssetCostNGN,
+		ContractID:        contractID,
+		DeviceID:          deviceID,
+	}
+	if h.customerService != nil {
+		if _, err := h.customerService.CreateCustomer(r.Context(), profile); err != nil {
+			writeJSONError(w, http.StatusInternalServerError, "failed to create customer profile: "+err.Error())
+			return
+		}
+	}
+
 	writeJSONResponse(w, http.StatusCreated, map[string]any{
-		"status":      "success",
-		"message":     "Customer account created, identity verified, and Dedicated Virtual Account provisioned.",
-		"customer_id": customerID,
-		"device_id":   deviceID,
-		"contract_id": contractID,
-		"full_name":   fullName,
-		"dva": map[string]any{
-			"bank_name":        "Moniepoint Microfinance Bank",
-			"account_number":   dvaNumber,
-			"beneficiary_name": fmt.Sprintf("SkyGrid PAYG / %s", fullName),
-			"settlement_type":  "INSTANT_AUTOMATED_CREDIT",
-		},
+		"status":       "success",
+		"message":      "Customer portal account created. Complete KYC with liveness validation to unlock your wallet virtual account.",
+		"customer_id":  customerID,
+		"device_id":    deviceID,
+		"contract_id":  contractID,
+		"full_name":    fullName,
+		"email":        email,
+		"phone":        phone,
+		"kyc_status":   string(domain.KYCStatusNotStarted),
+		"wallet":       nil,
+		"wallet_provisioned": false,
 		"site_installation": map[string]any{
 			"address":  req.StreetAddress,
 			"state":    req.StateRegion,
@@ -263,11 +350,29 @@ func (h *PublicShowroomHandler) HandleRegisterCustomer(w http.ResponseWriter, r 
 			"down_payment_ngn":    req.DownPaymentNGN,
 			"monthly_installment": req.MonthlyInstallNGN,
 			"total_asset_cost":    req.TotalAssetCostNGN,
-			"sts_token":           stsToken,
-			"days_active":         30.0,
 		},
-		"created_at": time.Now().UTC(),
+		"created_at": now,
 	})
+}
+
+func (h *PublicShowroomHandler) hashPassword(password string) (string, error) {
+	if h.authService != nil {
+		return h.authService.HashPassword(password)
+	}
+	if len(password) < 8 {
+		return "", fmt.Errorf("password must be at least 8 characters long")
+	}
+	return password, nil
+}
+
+func clientIP(r *http.Request) string {
+	if ip := strings.TrimSpace(r.Header.Get("X-Forwarded-For")); ip != "" {
+		if idx := strings.Index(ip, ","); idx > 0 {
+			ip = ip[:idx]
+		}
+		return strings.TrimSpace(ip)
+	}
+	return r.RemoteAddr
 }
 
 // HandleVerifyNIN serves POST & GET /api/v1/public/verify-nin
@@ -291,119 +396,118 @@ func (h *PublicShowroomHandler) HandleVerifyNIN(w http.ResponseWriter, r *http.R
 		}
 	}
 
-	var digits strings.Builder
-	for _, c := range rawNIN {
-		if c >= '0' && c <= '9' {
-			digits.WriteRune(c)
+	identity, err := service.LookupNIN(rawNIN)
+	if err != nil {
+		if err == service.ErrInvalidNIN {
+			writeJSONError(w, http.StatusBadRequest, err.Error())
+			return
 		}
-	}
-	cleanNIN := digits.String()
-	if len(cleanNIN) != 11 {
-		writeJSONError(w, http.StatusBadRequest, "NIN must be exactly 11 digits")
+		writeJSONError(w, http.StatusNotFound, err.Error())
 		return
 	}
-
-	if cleanNIN == "00000000000" || strings.HasPrefix(cleanNIN, "000") {
-		writeJSONError(w, http.StatusNotFound, "NIN record not found in the NIMC National Identity Database. Please check your 11-digit NIN and try again.")
-		return
-	}
-
-	type NIMCRecord struct {
-		FirstName  string
-		MiddleName string
-		LastName   string
-		FullName   string
-		DOB        string
-		Gender     string
-		Phone      string
-		State      string
-	}
-
-	records := map[string]NIMCRecord{
-		"11223344556": {
-			FirstName:  "Babatunde",
-			MiddleName: "Ifeanyi",
-			LastName:   "Adeyemi",
-			FullName:   "Babatunde Ifeanyi Adeyemi",
-			DOB:        "1988-06-14",
-			Gender:     "Male",
-			Phone:      "+2348031234567",
-			State:      "Lagos",
-		},
-		"99887766554": {
-			FirstName:  "Zainab",
-			MiddleName: "Halima",
-			LastName:   "Aliyu",
-			FullName:   "Dr. Zainab Halima Aliyu",
-			DOB:        "1991-03-22",
-			Gender:     "Female",
-			Phone:      "+2348099887766",
-			State:      "Kano",
-		},
-		"55443322110": {
-			FirstName:  "Emeka",
-			MiddleName: "Chukwuma",
-			LastName:   "Okafor",
-			FullName:   "Chief Emeka Chukwuma Okafor",
-			DOB:        "1979-11-08",
-			Gender:     "Male",
-			Phone:      "+2348055443322",
-			State:      "Anambra",
-		},
-	}
-
-	rec, ok := records[cleanNIN]
-	if !ok {
-		// Deterministic NIMC generation from digits
-		nameList := []struct {
-			f, m, l, g string
-		}{
-			{"Chinedu", "Ifeanyi", "Eze", "Male"},
-			{"Oluwaseun", "Adeola", "Balogun", "Female"},
-			{"Ibrahim", "Usman", "Bello", "Male"},
-			{"Ngozi", "Grace", "Okeke", "Female"},
-			{"Damilola", "Kayode", "Ogunleye", "Male"},
-			{"Amina", "Halima", "Danjuma", "Female"},
-			{"Tariq", "Suleiman", "Khatang", "Male"},
-		}
-		sum := 0
-		for _, c := range cleanNIN {
-			sum += int(c - '0')
-		}
-		item := nameList[sum%len(nameList)]
-		year := 1974 + (sum % 25)
-		month := (sum % 12) + 1
-		day := (sum % 28) + 1
-
-		rec = NIMCRecord{
-			FirstName:  item.f,
-			MiddleName: item.m,
-			LastName:   item.l,
-			FullName:   fmt.Sprintf("%s %s %s", item.f, item.m, item.l),
-			DOB:        fmt.Sprintf("%04d-%02d-%02d", year, month, day),
-			Gender:     item.g,
-			Phone:      fmt.Sprintf("+23480%08d", 10000000+(sum*83617)%89999999),
-			State:      "Abuja FCT",
-		}
-	}
-
-	ninRef := fmt.Sprintf("NIMC-VER-NG-%s", cleanNIN[6:])
 
 	writeJSONResponse(w, http.StatusOK, map[string]any{
 		"status":               "success",
 		"message":              "NIMC identity verified successfully",
-		"nin":                  cleanNIN,
-		"first_name":           rec.FirstName,
-		"middle_name":          rec.MiddleName,
-		"last_name":            rec.LastName,
-		"full_name":            rec.FullName,
-		"date_of_birth":        rec.DOB,
-		"dob":                  rec.DOB,
-		"gender":               rec.Gender,
-		"phone":                rec.Phone,
-		"state_region":         rec.State,
-		"nin_verification_ref": ninRef,
-		"biometric_confidence": 0.992,
+		"nin":                  identity.NIN,
+		"first_name":           identity.FirstName,
+		"middle_name":          identity.MiddleName,
+		"last_name":            identity.LastName,
+		"full_name":            identity.FullName,
+		"date_of_birth":        identity.DOB,
+		"dob":                  identity.DOB,
+		"gender":               identity.Gender,
+		"phone":                identity.Phone,
+		"state_region":         identity.StateRegion,
+		"nin_verification_ref": identity.VerificationRef,
+		"biometric_confidence": identity.BiometricConf,
+	})
+}
+
+// HandleSignupSendOTP serves POST /api/v1/public/signup/send-otp.
+// Confirms the NIN in the NIMC registry then dispatches a phone OTP for signup.
+func (h *PublicShowroomHandler) HandleSignupSendOTP(w http.ResponseWriter, r *http.Request) {
+	if r.Method != http.MethodPost {
+		writeJSONError(w, http.StatusMethodNotAllowed, "method not allowed")
+		return
+	}
+	var req struct {
+		NIN            string `json:"nin"`
+		Phone          string `json:"phone"`
+		TurnstileToken string `json:"turnstile_token"`
+	}
+	if err := json.NewDecoder(r.Body).Decode(&req); err != nil {
+		writeJSONError(w, http.StatusBadRequest, "invalid request payload")
+		return
+	}
+
+	if err := service.VerifyTurnstileToken(r.Context(), h.turnstileSecret, req.TurnstileToken, clientIP(r)); err != nil {
+		writeJSONError(w, http.StatusForbidden, err.Error())
+		return
+	}
+
+	result, err := h.signupService.SendOTP(req.NIN, req.Phone)
+	if err != nil {
+		switch err {
+		case service.ErrInvalidNIN, service.ErrInvalidSignupPhone:
+			writeJSONError(w, http.StatusBadRequest, err.Error())
+		case service.ErrNINNotFound:
+			writeJSONError(w, http.StatusNotFound, err.Error())
+		default:
+			writeJSONError(w, http.StatusUnprocessableEntity, err.Error())
+		}
+		return
+	}
+
+	identity, _ := service.LookupNIN(req.NIN)
+	writeJSONResponse(w, http.StatusOK, map[string]any{
+		"status":             "success",
+		"message":            "NIN verified with NIMC. A 6-digit OTP has been sent to your phone.",
+		"signup_id":          result.ChallengeID,
+		"masked_phone":       result.MaskedPhone,
+		"dev_code":           result.DevCode,
+		"expires_in_seconds": result.ExpiresInSeconds,
+		"identity":           identity,
+	})
+}
+
+// HandleSignupVerifyOTP serves POST /api/v1/public/signup/verify-otp.
+// Validates the phone OTP and returns a short-lived verification token that the
+// registration endpoint requires.
+func (h *PublicShowroomHandler) HandleSignupVerifyOTP(w http.ResponseWriter, r *http.Request) {
+	if r.Method != http.MethodPost {
+		writeJSONError(w, http.StatusMethodNotAllowed, "method not allowed")
+		return
+	}
+	var req struct {
+		SignupID string `json:"signup_id"`
+		Code     string `json:"code"`
+	}
+	if err := json.NewDecoder(r.Body).Decode(&req); err != nil {
+		writeJSONError(w, http.StatusBadRequest, "invalid request payload")
+		return
+	}
+
+	result, err := h.signupService.VerifyOTP(req.SignupID, req.Code)
+	if err != nil {
+		switch err {
+		case service.ErrInvalidSignupID, service.ErrSignupOTPExpired:
+			writeJSONError(w, http.StatusGone, err.Error())
+		default:
+			writeJSONError(w, http.StatusUnauthorized, err.Error())
+		}
+		return
+	}
+
+	writeJSONResponse(w, http.StatusOK, map[string]any{
+		"status":                 "success",
+		"message":                "Phone OTP verified. You can now complete your customer profile.",
+		"otp_verification_token": result.Token,
+		"phone":                  result.Phone,
+		"identity":               result.Identity,
+		"expires_in_seconds":     result.ExpiresInSeconds,
+		"wallet_provisioned":     false,
+		"kyc_status":             string(domain.KYCStatusNotStarted),
 	})
 }
 
