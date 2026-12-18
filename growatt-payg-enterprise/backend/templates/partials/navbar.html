@@ -32,7 +32,7 @@
     <div class="max-w-[1600px] mx-auto flex items-center justify-between gap-4">
       
       <!-- Brand Logo -->
-      <a href="#hero" class="flex items-center gap-3 group focus:outline-none focus:ring-2 focus:ring-brand-sky rounded-lg p-1 shrink-0">
+      <a href="/#hero" onclick="return skyNavGo(event, 'hero')" class="flex items-center gap-3 group focus:outline-none focus:ring-2 focus:ring-brand-sky rounded-lg p-1 shrink-0">
         <div class="w-10 h-10 rounded-xl bg-gradient-to-br from-brand-sky via-brand-teal to-emerald-500 flex items-center justify-center text-slate-950 font-black text-xl shadow-lg shadow-brand-sky/30 group-hover:scale-105 transition-transform">
           ⚡
         </div>
@@ -47,10 +47,10 @@
 
       <!-- Desktop & Laptop Navigation Links -->
       <div class="hidden lg:flex items-center gap-3 xl:gap-5 text-xs xl:text-sm font-medium text-brand-warm/90">
-        <a href="#hero" class="hover:text-brand-sky transition-colors flex items-center gap-1">
+        <a href="/#hero" data-nav="hero" onclick="return skyNavGo(event, 'hero')" class="nav-link hover:text-brand-sky transition-colors flex items-center gap-1">
           <span>Home</span>
         </a>
-        <a href="#about" class="hover:text-brand-sky transition-colors flex items-center gap-1 font-semibold text-white">
+        <a href="/#about" data-nav="about" onclick="return skyNavGo(event, 'about')" class="nav-link hover:text-brand-sky transition-colors flex items-center gap-1">
           <span>About Us</span>
         </a>
 
@@ -62,28 +62,28 @@
           </button>
           <div id="pkgDropdownMenu" class="hidden group-hover/pkg:block absolute top-full left-0 pt-2 w-80 z-50">
             <div class="glass-card-dark rounded-2xl p-2.5 border border-white/15 shadow-2xl backdrop-blur-xl space-y-1">
-              <a href="#packages" onclick="closePkgDropdown()" class="flex items-center gap-3 p-2.5 rounded-xl hover:bg-white/10 text-white transition group/item">
+              <a href="/#packages" data-nav="packages" onclick="closePkgDropdown(); return skyNavGo(event, 'packages')" class="flex items-center gap-3 p-2.5 rounded-xl hover:bg-white/10 text-white transition group/item">
                 <div class="w-8 h-8 rounded-lg bg-brand-amber/20 text-brand-amber flex items-center justify-center font-bold text-sm shrink-0">📦</div>
                 <div>
                   <div class="text-xs font-bold text-white group-hover/item:text-brand-amber transition">Our Packages</div>
                   <div class="text-[10px] text-brand-warm/60">Factory-Calibrated 3kVA–15kVA+ Systems</div>
                 </div>
               </a>
-              <a href="#how-it-works" onclick="closePkgDropdown()" class="flex items-center gap-3 p-2.5 rounded-xl hover:bg-white/10 text-white transition group/item">
+              <a href="/#how-it-works" onclick="closePkgDropdown(); return skyNavGo(event, 'how-it-works')" class="flex items-center gap-3 p-2.5 rounded-xl hover:bg-white/10 text-white transition group/item">
                 <div class="w-8 h-8 rounded-lg bg-brand-teal/20 text-brand-teal flex items-center justify-center font-bold text-sm shrink-0">⚙️</div>
                 <div>
                   <div class="text-xs font-bold text-white group-hover/item:text-brand-teal transition">How It Works</div>
                   <div class="text-[10px] text-brand-warm/60">4-Step Lease-to-Own Process &amp; Commissioning</div>
                 </div>
               </a>
-              <a href="#smart-app" onclick="closePkgDropdown()" class="flex items-center gap-3 p-2.5 rounded-xl hover:bg-white/10 text-white transition group/item">
+              <a href="/#smart-app" onclick="closePkgDropdown(); return skyNavGo(event, 'smart-app')" class="flex items-center gap-3 p-2.5 rounded-xl hover:bg-white/10 text-white transition group/item">
                 <div class="w-8 h-8 rounded-lg bg-brand-sky/20 text-brand-sky flex items-center justify-center font-bold text-sm shrink-0">⚡</div>
                 <div>
                   <div class="text-xs font-bold text-white group-hover/item:text-brand-sky transition">Smart API &amp; App Telemetry</div>
                   <div class="text-[10px] text-brand-warm/60">Monitor Your Power &amp; Top Up From Anywhere With Our Smart App</div>
                 </div>
               </a>
-              <a href="#gallery" onclick="closePkgDropdown()" class="flex items-center gap-3 p-2.5 rounded-xl hover:bg-white/10 text-white transition group/item">
+              <a href="/#gallery" onclick="closePkgDropdown(); return skyNavGo(event, 'gallery')" class="flex items-center gap-3 p-2.5 rounded-xl hover:bg-white/10 text-white transition group/item">
                 <div class="w-8 h-8 rounded-lg bg-purple-500/20 text-purple-300 flex items-center justify-center font-bold text-sm shrink-0">📸</div>
                 <div>
                   <div class="text-xs font-bold text-white group-hover/item:text-purple-300 transition">Project Gallery &amp; Installations</div>
@@ -94,11 +94,10 @@
           </div>
         </div>
 
-        <a href="#calculator" class="hover:text-brand-sky transition-colors flex items-center gap-1">
-  
+        <a href="/#calculator" data-nav="calculator" onclick="return skyNavGo(event, 'calculator')" class="nav-link hover:text-brand-sky transition-colors flex items-center gap-1">
           <span>Calculator</span>
         </a>
-        <a href="#contact" class="hover:text-brand-sky transition-colors font-semibold text-brand-sky flex items-center gap-1">
+        <a href="/#contact" data-nav="contact" onclick="return skyNavGo(event, 'contact')" class="nav-link hover:text-brand-sky transition-colors flex items-center gap-1">
           <span>Contact</span>
         </a>
       </div>
@@ -144,7 +143,7 @@
         </div>
 
         <!-- Find Your Solar Plan CTA -->
-        <a href="#calculator" class="px-4 py-2 rounded-xl text-xs font-bold text-brand-dark bg-brand-amber hover:bg-amber-400 shadow-lg shadow-brand-amber/20 transition-all hover:scale-105 focus:ring-2 focus:ring-offset-2 focus:ring-brand-amber whitespace-nowrap">
+        <a href="/#calculator" onclick="return skyNavGo(event, 'calculator')" class="px-4 py-2 rounded-xl text-xs font-bold text-brand-dark bg-brand-amber hover:bg-amber-400 shadow-lg shadow-brand-amber/20 transition-all hover:scale-105 focus:ring-2 focus:ring-offset-2 focus:ring-brand-amber whitespace-nowrap">
           Find Your Solar Plan
         </a>
       </div>
@@ -167,8 +166,8 @@
     <!-- Mobile Slide-Down Menu -->
     <div id="mobileMenu" class="hidden lg:hidden mt-3 max-w-[1600px] mx-auto glass-card-dark rounded-2xl p-5 border border-white/10 shadow-2xl space-y-3">
       <div class="flex flex-col gap-2 text-sm font-medium text-brand-warm/90 pb-3 border-b border-white/10">
-        <a href="#hero" class="mobile-nav-link py-2 px-3 rounded-lg hover:bg-white/5 hover:text-brand-amber transition">Home</a>
-        <a href="#about" class="mobile-nav-link py-2 px-3 rounded-lg hover:bg-white/5 text-brand-teal font-semibold transition flex items-center gap-2"><span class="w-2 h-2 rounded-full bg-brand-teal status-pulse"></span>About Us (Vision &amp; African Impact)</a>
+        <a href="/#hero" data-nav="hero" onclick="return skyNavGo(event, 'hero', true)" class="mobile-nav-link py-2 px-3 rounded-lg hover:bg-white/5 hover:text-brand-amber transition">Home</a>
+        <a href="/#about" data-nav="about" onclick="return skyNavGo(event, 'about', true)" class="mobile-nav-link py-2 px-3 rounded-lg hover:bg-white/5 hover:text-brand-teal transition flex items-center gap-2"><span class="w-2 h-2 rounded-full bg-brand-teal status-pulse"></span>About Us (Vision &amp; African Impact)</a>
 
         <!-- Mobile Our Packages Dropdown Accordion -->
         <div class="border border-white/10 rounded-xl overflow-hidden bg-white/5">
@@ -180,28 +179,28 @@
             <i data-lucide="chevron-down" id="mobilePkgAccordionIcon" class="w-4 h-4 transition-transform duration-200"></i>
           </button>
           <div id="mobilePkgAccordion" class="hidden px-2 pb-2.5 space-y-1 text-xs border-t border-white/10 pt-2">
-            <a href="#packages" onclick="toggleMobileMenu()" class="mobile-nav-link block p-2 rounded-lg hover:bg-white/10 text-white flex items-center gap-2">
+            <a href="/#packages" onclick="toggleMobileMenu(); return skyNavGo(event, 'packages')" class="mobile-nav-link block p-2 rounded-lg hover:bg-white/10 text-white flex items-center gap-2">
               <span>📦</span>
               <div>
                 <span class="font-bold">Our Packages</span>
                 <span class="block text-[10px] text-brand-warm/60">Factory-Calibrated 3kVA–15kVA+ Systems</span>
               </div>
             </a>
-            <a href="#how-it-works" onclick="toggleMobileMenu()" class="mobile-nav-link block p-2 rounded-lg hover:bg-white/10 text-white flex items-center gap-2">
+            <a href="/#how-it-works" onclick="toggleMobileMenu(); return skyNavGo(event, 'how-it-works')" class="mobile-nav-link block p-2 rounded-lg hover:bg-white/10 text-white flex items-center gap-2">
               <span>⚙️</span>
               <div>
                 <span class="font-bold">How It Works</span>
                 <span class="block text-[10px] text-brand-warm/60">4-Step Lease-to-Own Process &amp; Commissioning</span>
               </div>
             </a>
-            <a href="#smart-app" onclick="toggleMobileMenu()" class="mobile-nav-link block p-2 rounded-lg hover:bg-white/10 text-white flex items-center gap-2">
+            <a href="/#smart-app" onclick="toggleMobileMenu(); return skyNavGo(event, 'smart-app')" class="mobile-nav-link block p-2 rounded-lg hover:bg-white/10 text-white flex items-center gap-2">
               <span>⚡</span>
               <div>
                 <span class="font-bold">Smart API &amp; App Telemetry</span>
                 <span class="block text-[10px] text-brand-warm/60">Monitor Your Power &amp; Top Up From Anywhere With Our Smart App</span>
               </div>
             </a>
-            <a href="#gallery" onclick="toggleMobileMenu()" class="mobile-nav-link block p-2 rounded-lg hover:bg-white/10 text-white flex items-center gap-2">
+            <a href="/#gallery" onclick="toggleMobileMenu(); return skyNavGo(event, 'gallery')" class="mobile-nav-link block p-2 rounded-lg hover:bg-white/10 text-white flex items-center gap-2">
               <span>📸</span>
               <div>
                 <span class="font-bold">Project Gallery &amp; Installations</span>
@@ -211,9 +210,9 @@
           </div>
         </div>
 
-        <a href="#calculator" class="mobile-nav-link py-2 px-3 rounded-lg hover:bg-white/5 hover:text-brand-amber transition">Pricing &amp; Calculator</a>
-        <a href="#faq" class="mobile-nav-link py-2 px-3 rounded-lg hover:bg-white/5 hover:text-brand-amber transition">FAQ</a>
-        <a href="#contact" class="mobile-nav-link py-2 px-3 rounded-lg hover:bg-white/5 hover:text-brand-sky transition flex items-center gap-2">
+        <a href="/#calculator" data-nav="calculator" onclick="return skyNavGo(event, 'calculator', true)" class="mobile-nav-link py-2 px-3 rounded-lg hover:bg-white/5 hover:text-brand-amber transition">Pricing &amp; Calculator</a>
+        <a href="/#faq" onclick="toggleMobileMenu(); return skyNavGo(event, 'faq')" class="mobile-nav-link py-2 px-3 rounded-lg hover:bg-white/5 hover:text-brand-amber transition">FAQ</a>
+        <a href="/#contact" data-nav="contact" onclick="return skyNavGo(event, 'contact', true)" class="mobile-nav-link py-2 px-3 rounded-lg hover:bg-white/5 hover:text-brand-sky transition flex items-center gap-2">
           <span>📞</span> Contact
         </a>
       </div>

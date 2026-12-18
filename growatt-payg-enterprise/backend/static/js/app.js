@@ -4686,12 +4686,118 @@
       }
     }
 
+    // --- 6b. Navigation: cross-page section links + active-section scrollspy ---
+    // Nav links point at "/#section". If we're on the home page we scroll
+    // smoothly; from another page the browser navigates to /#section.
+    window.skyNavGo = function (evt, sectionId, closeMenu) {
+      var onHome = window.location.pathname === '/' || window.location.pathname === '/index.html';
+      if (!onHome) { return true; } // let the browser follow href="/#section"
+      if (evt && evt.preventDefault) evt.preventDefault();
+      var homeNavIds = ['hero', 'about', 'packages', 'how-it-works', 'smart-app', 'gallery', 'monitoring', 'calculator', 'stories', 'faq', 'contact'];
+      var el = document.getElementById(sectionId);
+      if (!el && homeNavIds.indexOf(sectionId) >= 0) {
+        // Section lives on the home page — go there.
+        window.location.href = '/#' + sectionId;
+        return false;
+      }
+      if (el) {
+        var header = document.getElementById('mainHeaderWrapper');
+        var offset = header ? header.getBoundingClientRect().height : 0;
+        var top = el.getBoundingClientRect().top + window.pageYOffset - offset - 8;
+        window.scrollTo({ top: top < 0 ? 0 : top, behavior: 'smooth' });
+        if (window.history && history.replaceState) history.replaceState(null, '', '/#' + sectionId);
+      }
+      if (closeMenu) {
+        var mobileMenu = document.getElementById('mobileMenu');
+        if (mobileMenu) mobileMenu.classList.add('hidden');
+        var openIcon = document.getElementById('menuOpenIcon');
+        var closeIcon = document.getElementById('menuCloseIcon');
+        var btn = document.getElementById('mobileMenuBtn');
+        if (openIcon) openIcon.classList.remove('hidden');
+        if (closeIcon) closeIcon.classList.add('hidden');
+        if (btn) btn.setAttribute('aria-expanded', 'false');
+      }
+      setActiveNav(sectionId);
+      return false;
+    };
+
+    var NAV_SECTIONS = ['hero', 'packages', 'how-it-works', 'monitoring', 'calculator', 'smart-app', 'gallery', 'stories', 'about', 'faq', 'contact'];
+    // Map a section to the nav entry that represents it.
+    var NAV_ALIASES = { hero: 'hero', about: 'about', packages: 'packages', 'how-it-works': 'packages', monitoring: 'packages', calculator: 'calculator', 'smart-app': 'packages', gallery: 'packages', stories: 'about', faq: 'contact', contact: 'contact' };
+
+    function setActiveNav(sectionId) {
+      var key = NAV_ALIASES[sectionId] || sectionId;
+      document.querySelectorAll('[data-nav]').forEach(function (a) {
+        var isActive = a.getAttribute('data-nav') === key;
+        a.classList.toggle('nav-active', isActive);
+        if (isActive) a.setAttribute('aria-current', 'page'); else a.removeAttribute('aria-current');
+      });
+      var pkg = document.getElementById('pkgDropdownBtn');
+      if (pkg) pkg.classList.toggle('nav-active', key === 'packages');
+    }
+    window.setActiveNav = setActiveNav;
+
+    var navSpyTicking = false;
+    function updateNavSpy() {
+      if (navSpyTicking) return;
+      navSpyTicking = true;
+      window.requestAnimationFrame(function () {
+        navSpyTicking = false;
+        var header = document.getElementById('mainHeaderWrapper');
+        var offset = (header ? header.getBoundingClientRect().height : 0) + 24;
+        var current = 'hero';
+        for (var i = 0; i < NAV_SECTIONS.length; i++) {
+          var el = document.getElementById(NAV_SECTIONS[i]);
+          if (!el) continue;
+          if (el.getBoundingClientRect().top <= offset) current = NAV_SECTIONS[i];
+        }
+        // At the very bottom, highlight the last section present.
+        var atBottom = (window.innerHeight + window.pageYOffset) >= (document.body.scrollHeight - 4);
+        if (atBottom) {
+          for (var j = NAV_SECTIONS.length - 1; j >= 0; j--) {
+            if (document.getElementById(NAV_SECTIONS[j])) { current = NAV_SECTIONS[j]; break; }
+          }
+        }
+        setActiveNav(current);
+      });
+    }
+
     // --- 7. Initialization on DOM Load & Global Exports ---
     function initApplication() {
       try {
+        window.addEventListener('scroll', updateNavSpy, { passive: true });
+        window.addEventListener('resize', updateNavSpy);
+        if (window.location.hash) {
+          var h0 = window.location.hash.replace('#', '');
+          if (NAV_ALIASES[h0] || h0 === 'hero') setActiveNav(h0);
+        }
+        updateNavSpy();
+        // Hash arrival / change (e.g. /about -> /#packages): jump to the section.
+        var scrollToHash = function (smooth) {
+          var hashId = (window.location.hash || '').replace('#', '');
+          if (!hashId) return false;
+          var targetEl = document.getElementById(hashId);
+          if (!targetEl) return false;
+          var header = document.getElementById('mainHeaderWrapper');
+          var off = header ? header.getBoundingClientRect().height : 0;
+          var top = targetEl.getBoundingClientRect().top + window.pageYOffset - off - 8;
+          window.scrollTo({ top: top < 0 ? 0 : top, behavior: smooth ? 'smooth' : 'auto' });
+          setActiveNav(hashId);
+          return true;
+        };
+        window.skyScrollToHash = scrollToHash;
+        if (window.location.hash) {
+          setTimeout(function () { scrollToHash(false); }, 80);
+          setTimeout(function () { scrollToHash(false); updateNavSpy(); }, 450);
+        }
+        window.addEventListener('hashchange', function () {
+          if (scrollToHash(true)) { updateNavSpy(); }
+        });
+      } catch (e) { console.warn('nav spy init warning:', e); }
+      try {
         let savedTheme = 'dark';
         try {
-          savedTheme = localStorage.getItem('skygrid_theme') || (window.matchMedia && window.matchMedia('(prefers-color-scheme: light)').matches ? 'light' : 'dark');
+          savedTheme = localStorage.getItem('skygrid_theme') || 'dark';
         } catch (e) {
           savedTheme = 'dark';
         }
