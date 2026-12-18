@@ -178,6 +178,8 @@ type CustomerRegistrationRequest struct {
 	Email             string  `json:"email"`
 	Password          string  `json:"password"`
 	StateRegion       string  `json:"state_region"`
+	StateOfResidence  string  `json:"state_of_residence"`
+	LGA               string  `json:"lga"`
 	StreetAddress     string  `json:"street_address"`
 	GPSLat            float64 `json:"gps_lat"`
 	GPSLng            float64 `json:"gps_lng"`

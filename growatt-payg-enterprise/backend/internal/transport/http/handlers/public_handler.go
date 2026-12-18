@@ -11,6 +11,7 @@ import (
 
 	"github.com/SkyGrid-Flex-Solutions/growatt-payg-enterprise/backend/internal/adapters/postgres"
 	"github.com/SkyGrid-Flex-Solutions/growatt-payg-enterprise/backend/internal/domain"
+	"github.com/SkyGrid-Flex-Solutions/growatt-payg-enterprise/backend/internal/ports"
 	"github.com/SkyGrid-Flex-Solutions/growatt-payg-enterprise/backend/internal/service"
 )
 
@@ -20,8 +21,10 @@ type PublicShowroomHandler struct {
 	calculator     *service.SizingCalculatorService
 	iamRepo        postgres.IAMRepository
 	authService    *service.AuthService
-	signupService  *service.SignupService
+	signupService   *service.SignupService
 	customerService *service.CustomerService
+	verifier        ports.VerificationProvider
+	notifier        ports.NotificationDispatcher
 	turnstileSecret string
 }
 
@@ -43,6 +46,10 @@ func NewPublicShowroomHandler(
 			handler.signupService = svc
 		case *service.CustomerService:
 			handler.customerService = svc
+		case ports.VerificationProvider:
+			handler.verifier = svc
+		case ports.NotificationDispatcher:
+			handler.notifier = svc
 		case string:
 			handler.turnstileSecret = svc
 		}
@@ -52,7 +59,7 @@ func NewPublicShowroomHandler(
 		if handler.authService != nil {
 			env = handler.authService.Environment()
 		}
-		handler.signupService = service.NewSignupService(env)
+		handler.signupService = service.NewSignupService(env, handler.verifier, handler.notifier)
 	}
 	return handler
 }
@@ -216,18 +223,13 @@ func (h *PublicShowroomHandler) HandleRegisterCustomer(w http.ResponseWriter, r 
 		return
 	}
 
-	// Use the NIMC-verified identity as the source of truth for legal names.
+	// The provider-verified identity (name, DOB, gender) is the source of truth
+	// for the locked profile fields — client-supplied values are ignored.
 	firstName := strings.TrimSpace(verification.Identity.FirstName)
 	middleName := strings.TrimSpace(verification.Identity.MiddleName)
 	lastName := strings.TrimSpace(verification.Identity.LastName)
-	dob := strings.TrimSpace(req.DOB)
-	if dob == "" {
-		dob = verification.Identity.DOB
-	}
-	gender := strings.TrimSpace(req.Gender)
-	if gender == "" {
-		gender = verification.Identity.Gender
-	}
+	dob := strings.TrimSpace(verification.Identity.DOB)
+	gender := strings.TrimSpace(verification.Identity.Gender)
 	phone := strings.TrimSpace(verification.Phone)
 	fullName := strings.TrimSpace(fmt.Sprintf("%s %s", firstName, lastName))
 	if middleName != "" {
@@ -248,9 +250,13 @@ func (h *PublicShowroomHandler) HandleRegisterCustomer(w http.ResponseWriter, r 
 
 	rawUUID := generateUUID()
 	customerID := fmt.Sprintf("CUST-NG-%s", strings.ToUpper(rawUUID[0:8]))
+	stateVal := strings.TrimSpace(req.StateOfResidence)
+	if stateVal == "" {
+		stateVal = strings.TrimSpace(req.StateRegion)
+	}
 	stateCode := "NG"
-	if len(req.StateRegion) >= 3 {
-		stateCode = strings.ToUpper(req.StateRegion[0:3])
+	if len(stateVal) >= 3 {
+		stateCode = strings.ToUpper(stateVal[0:3])
 	}
 	contractID := fmt.Sprintf("CTR-%s-2026-%s", stateCode, strings.ToUpper(rawUUID[9:13]))
 	deviceID := fmt.Sprintf("DEV-%s-GROWATT-%s", strings.ToUpper(rawUUID[14:18]), strings.ToUpper(rawUUID[19:23]))
@@ -306,8 +312,11 @@ func (h *PublicShowroomHandler) HandleRegisterCustomer(w http.ResponseWriter, r 
 		Email:             email,
 		NINHash:           ninHash,
 		NINLast4:          ninLast4,
-		StateRegion:       req.StateRegion,
+		StateOfResidence:  stateVal,
+		StateRegion:       stateVal,
+		LGA:               strings.TrimSpace(req.LGA),
 		StreetAddress:     req.StreetAddress,
+		PendingNIN:        verification.NIN,
 		GPSLat:            req.GPSLat,
 		GPSLng:            req.GPSLng,
 		PackageCode:       req.PackageCode,
@@ -327,7 +336,7 @@ func (h *PublicShowroomHandler) HandleRegisterCustomer(w http.ResponseWriter, r 
 
 	writeJSONResponse(w, http.StatusCreated, map[string]any{
 		"status":       "success",
-		"message":      "Customer portal account created. Complete KYC with liveness validation to unlock your wallet virtual account.",
+		"message":      "Customer portal account created. Complete KYC (contact details, liveness and face-match) to unlock your wallet and dashboard.",
 		"customer_id":  customerID,
 		"device_id":    deviceID,
 		"contract_id":  contractID,
@@ -335,11 +344,13 @@ func (h *PublicShowroomHandler) HandleRegisterCustomer(w http.ResponseWriter, r 
 		"email":        email,
 		"phone":        phone,
 		"kyc_status":   string(domain.KYCStatusNotStarted),
+		"dashboard_state": string(domain.DashboardLocked),
 		"wallet":       nil,
 		"wallet_provisioned": false,
 		"site_installation": map[string]any{
 			"address":  req.StreetAddress,
-			"state":    req.StateRegion,
+			"state":    stateVal,
+			"lga":      strings.TrimSpace(req.LGA),
 			"gps_lat":  req.GPSLat,
 			"gps_lng":  req.GPSLng,
 			"geo_lock": "GIS_VERIFIED",
@@ -375,9 +386,9 @@ func clientIP(r *http.Request) string {
 	return r.RemoteAddr
 }
 
-// HandleVerifyNIN serves POST & GET /api/v1/public/verify-nin
-// Validates 11-digit Nigerian National Identification Numbers (NIN) with NIMC
-// and auto-populates legal name, date of birth, gender, and contact details.
+// HandleVerifyNIN serves POST & GET /api/v1/public/verify-nin.
+// Looks up the NIN with the verification provider and returns ONLY name, DOB
+// and gender (state/LGA are customer-entered profile fields).
 func (h *PublicShowroomHandler) HandleVerifyNIN(w http.ResponseWriter, r *http.Request) {
 	if r.Method != http.MethodGet && r.Method != http.MethodPost {
 		writeJSONError(w, http.StatusMethodNotAllowed, "method not allowed")
@@ -396,19 +407,22 @@ func (h *PublicShowroomHandler) HandleVerifyNIN(w http.ResponseWriter, r *http.R
 		}
 	}
 
-	identity, err := service.LookupNIN(rawNIN)
+	identity, err := h.signupService.LookupNIN(r.Context(), rawNIN)
 	if err != nil {
-		if err == service.ErrInvalidNIN {
+		switch err {
+		case service.ErrInvalidNIN:
 			writeJSONError(w, http.StatusBadRequest, err.Error())
-			return
+		case service.ErrNINNotFound:
+			writeJSONError(w, http.StatusNotFound, err.Error())
+		default:
+			writeJSONError(w, http.StatusBadGateway, "identity verification provider unavailable: "+err.Error())
 		}
-		writeJSONError(w, http.StatusNotFound, err.Error())
 		return
 	}
 
 	writeJSONResponse(w, http.StatusOK, map[string]any{
 		"status":               "success",
-		"message":              "NIMC identity verified successfully",
+		"message":              "NIN verified successfully",
 		"nin":                  identity.NIN,
 		"first_name":           identity.FirstName,
 		"middle_name":          identity.MiddleName,
@@ -417,15 +431,13 @@ func (h *PublicShowroomHandler) HandleVerifyNIN(w http.ResponseWriter, r *http.R
 		"date_of_birth":        identity.DOB,
 		"dob":                  identity.DOB,
 		"gender":               identity.Gender,
-		"phone":                identity.Phone,
-		"state_region":         identity.StateRegion,
 		"nin_verification_ref": identity.VerificationRef,
-		"biometric_confidence": identity.BiometricConf,
 	})
 }
 
 // HandleSignupSendOTP serves POST /api/v1/public/signup/send-otp.
-// Confirms the NIN in the NIMC registry then dispatches a phone OTP for signup.
+// Validates the NIN format and phone, then dispatches a phone OTP. The NIMC
+// lookup happens only after the OTP is verified.
 func (h *PublicShowroomHandler) HandleSignupSendOTP(w http.ResponseWriter, r *http.Request) {
 	if r.Method != http.MethodPost {
 		writeJSONError(w, http.StatusMethodNotAllowed, "method not allowed")
@@ -446,28 +458,24 @@ func (h *PublicShowroomHandler) HandleSignupSendOTP(w http.ResponseWriter, r *ht
 		return
 	}
 
-	result, err := h.signupService.SendOTP(req.NIN, req.Phone)
+	result, err := h.signupService.SendOTP(r.Context(), req.NIN, req.Phone)
 	if err != nil {
 		switch err {
 		case service.ErrInvalidNIN, service.ErrInvalidSignupPhone:
 			writeJSONError(w, http.StatusBadRequest, err.Error())
-		case service.ErrNINNotFound:
-			writeJSONError(w, http.StatusNotFound, err.Error())
 		default:
 			writeJSONError(w, http.StatusUnprocessableEntity, err.Error())
 		}
 		return
 	}
 
-	identity, _ := service.LookupNIN(req.NIN)
 	writeJSONResponse(w, http.StatusOK, map[string]any{
 		"status":             "success",
-		"message":            "NIN verified with NIMC. A 6-digit OTP has been sent to your phone.",
+		"message":            "A 6-digit OTP has been sent to your phone. Enter it to verify your number.",
 		"signup_id":          result.ChallengeID,
 		"masked_phone":       result.MaskedPhone,
 		"dev_code":           result.DevCode,
 		"expires_in_seconds": result.ExpiresInSeconds,
-		"identity":           identity,
 	})
 }
 
@@ -488,7 +496,7 @@ func (h *PublicShowroomHandler) HandleSignupVerifyOTP(w http.ResponseWriter, r *
 		return
 	}
 
-	result, err := h.signupService.VerifyOTP(req.SignupID, req.Code)
+	result, err := h.signupService.VerifyOTP(r.Context(), req.SignupID, req.Code)
 	if err != nil {
 		switch err {
 		case service.ErrInvalidSignupID, service.ErrSignupOTPExpired:
@@ -501,7 +509,7 @@ func (h *PublicShowroomHandler) HandleSignupVerifyOTP(w http.ResponseWriter, r *
 
 	writeJSONResponse(w, http.StatusOK, map[string]any{
 		"status":                 "success",
-		"message":                "Phone OTP verified. You can now complete your customer profile.",
+		"message":                "Phone OTP verified and NIN looked up. Complete your profile to create your customer portal.",
 		"otp_verification_token": result.Token,
 		"phone":                  result.Phone,
 		"identity":               result.Identity,

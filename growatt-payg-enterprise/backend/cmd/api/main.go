@@ -16,10 +16,13 @@ import (
 	"syscall"
 	"time"
 
+	"github.com/SkyGrid-Flex-Solutions/growatt-payg-enterprise/backend/internal/adapters/bytid"
 	"github.com/SkyGrid-Flex-Solutions/growatt-payg-enterprise/backend/internal/adapters/growatt"
+	"github.com/SkyGrid-Flex-Solutions/growatt-payg-enterprise/backend/internal/adapters/notifications"
 	"github.com/SkyGrid-Flex-Solutions/growatt-payg-enterprise/backend/internal/adapters/payments"
 	"github.com/SkyGrid-Flex-Solutions/growatt-payg-enterprise/backend/internal/adapters/postgres"
 	"github.com/SkyGrid-Flex-Solutions/growatt-payg-enterprise/backend/internal/adapters/vfs"
+	"github.com/SkyGrid-Flex-Solutions/growatt-payg-enterprise/backend/internal/ports"
 	"github.com/SkyGrid-Flex-Solutions/growatt-payg-enterprise/backend/internal/service"
 	httptransport "github.com/SkyGrid-Flex-Solutions/growatt-payg-enterprise/backend/internal/transport/http"
 	"github.com/SkyGrid-Flex-Solutions/growatt-payg-enterprise/backend/internal/transport/http/handlers"
@@ -91,14 +94,22 @@ func main() {
 	// 4. Transport handlers
 	authMiddleware := middleware.NewAuthMiddleware(authService)
 	onboardingHandler := handlers.NewStaffOnboardingHandler(iamRepo, authService)
-	signupService := service.NewSignupService(appEnv)
-	customerService := service.NewCustomerService(paymentEngine)
+	// Identity verification (Bytid): live when BYTID_API_KEY is set, deterministic dev otherwise.
+	var verifier ports.VerificationProvider = bytid.NewAdapter(bytid.Config{
+		APIKey:        getEnv("BYTID_API_KEY", ""),
+		BaseURL:       getEnv("BYTID_BASE_URL", ""),
+		WebhookSecret: getEnv("BYTID_WEBHOOK_SECRET", ""),
+		Env:           appEnv,
+	})
+	notifier := notifications.NewUnifiedNotifier()
+	signupService := service.NewSignupService(appEnv, verifier, notifier)
+	customerService := service.NewCustomerService(paymentEngine, verifier)
 	publicHandler := handlers.NewPublicShowroomHandler(sizingService, iamRepo, authService, signupService, customerService, getEnv("TURNSTILE_SECRET_KEY", ""))
 	customerKYCProfileHandler := handlers.NewCustomerKYCProfileHandler(customerService, signupService)
 	fintechHandler := handlers.NewFintechPaymentHandler(paymentEngine, ledgerProcessor, kycService)
 	adminFieldHandler := handlers.NewAdminAndFieldHandler(telemetryProc)
 	analyticsHandler := handlers.NewCustomerAnalyticsHandler(vfsManager, vfsRoot)
-	dashboardHandler := handlers.NewCustomerDashboardHandler(vfsManager, vfsRoot, analyticsHandler)
+	dashboardHandler := handlers.NewCustomerDashboardHandler(vfsManager, vfsRoot, analyticsHandler, customerService, sizingService)
 	growattCloudHandler := handlers.NewGrowattCloudHandler(growattCloudClient)
 	installationHandler := handlers.NewInstallationHandler(installationService)
 	maintenanceHandler := handlers.NewMaintenanceHandler(maintenanceService)

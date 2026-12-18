@@ -73,12 +73,29 @@ func NewRouter(deps RouterDeps) http.Handler {
 
 	// --- Customer profile, KYC (liveness) & wallet gating ---
 	if deps.CustomerKYCProfile != nil {
+		ck := deps.CustomerKYCProfile
 		mux.HandleFunc("/api/v1/customers/", withCORS(func(w http.ResponseWriter, r *http.Request) {
 			switch {
 			case strings.HasSuffix(r.URL.Path, "/profile"):
-				deps.CustomerKYCProfile.HandleGetProfile(w, r)
-			case strings.HasSuffix(r.URL.Path, "/kyc"):
-				deps.CustomerKYCProfile.HandleCompleteKYC(w, r)
+				if r.Method == http.MethodPut || r.Method == http.MethodPost {
+					ck.HandleUpdateProfile(w, r)
+				} else {
+					ck.HandleGetProfile(w, r)
+				}
+			case strings.HasSuffix(r.URL.Path, "/kyc/contact"):
+				ck.HandleConfirmContact(w, r)
+			case strings.HasSuffix(r.URL.Path, "/kyc/liveness/start"):
+				ck.HandleStartLiveness(w, r)
+			case strings.HasSuffix(r.URL.Path, "/kyc/liveness/complete"), strings.HasSuffix(r.URL.Path, "/kyc"):
+				ck.HandleCompleteKYC(w, r)
+			case strings.HasSuffix(r.URL.Path, "/kyc/status"):
+				ck.HandleGetKYCStatus(w, r)
+			case strings.HasSuffix(r.URL.Path, "/dashboard"):
+				if deps.DashboardHandler != nil {
+					deps.DashboardHandler.HandleCustomerDashboard(w, r)
+				} else {
+					writeJSON(w, http.StatusServiceUnavailable, map[string]any{"status": "error", "message": "dashboard not configured"})
+				}
 			default:
 				writeJSON(w, http.StatusNotFound, map[string]any{"status": "error", "message": "endpoint not found"})
 			}
