@@ -27,6 +27,7 @@ type RouterDeps struct {
 	AIAdvisorHandler     *handlers.AIAdvisorHandler
 	GrowattCloudHandler  *handlers.GrowattCloudHandler
 	InstallationHandler  *handlers.InstallationHandler
+	InstallationField    *handlers.InstallationFieldHandler
 	MaintenanceHandler   *handlers.MaintenanceHandler
 	FinanceHandler       *handlers.FinanceHandler
 	WebRenderer          *handlers.WebRenderer
@@ -95,6 +96,12 @@ func NewRouter(deps RouterDeps) http.Handler {
 					deps.DashboardHandler.HandleCustomerDashboard(w, r)
 				} else {
 					writeJSON(w, http.StatusServiceUnavailable, map[string]any{"status": "error", "message": "dashboard not configured"})
+				}
+			case strings.HasSuffix(r.URL.Path, "/assets"):
+				if deps.InstallationField != nil {
+					deps.InstallationField.HandleCustomerAssets(w, r)
+				} else {
+					writeJSON(w, http.StatusServiceUnavailable, map[string]any{"status": "error", "message": "assets endpoint not configured"})
 				}
 			default:
 				writeJSON(w, http.StatusNotFound, map[string]any{"status": "error", "message": "endpoint not found"})
@@ -238,6 +245,40 @@ func NewRouter(deps RouterDeps) http.Handler {
 				}
 			})),
 		))
+	}
+
+	// --- Field Engineer Installation Form Routes ---
+	if deps.InstallationField != nil {
+		ih := deps.InstallationField
+		mux.HandleFunc("/api/v1/field/customers/lookup", withCORS(ih.HandleLookup))
+		mux.HandleFunc("/api/v1/field/installations/", withCORS(func(w http.ResponseWriter, r *http.Request) {
+			p := r.URL.Path
+			switch {
+			case strings.HasSuffix(p, "/schedule"):
+				if deps.AuthMiddleware != nil {
+					deps.AuthMiddleware.AuthenticateJWTFunc(ih.HandleSchedule)(w, r)
+				} else {
+					ih.HandleSchedule(w, r)
+				}
+			case strings.HasSuffix(p, "/approve-price"):
+				if deps.AuthMiddleware != nil {
+					deps.AuthMiddleware.AuthenticateJWTFunc(ih.HandleApprovePrice)(w, r)
+				} else {
+					ih.HandleApprovePrice(w, r)
+				}
+			case strings.HasSuffix(p, "/record"):
+				if deps.AuthMiddleware != nil {
+					deps.AuthMiddleware.AuthenticateJWTFunc(ih.HandleSubmitForm)(w, r)
+				} else {
+					ih.HandleSubmitForm(w, r)
+				}
+			default:
+				ih.HandleGetInstallation(w, r)
+			}
+		}))
+		if deps.CustomerKYCProfile != nil {
+			// /customers/{ref}/assets is handled within the customers prefix below
+		}
 	}
 
 	// --- Modular Go Template Web UI & Showroom (templates/ & static/) ---

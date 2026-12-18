@@ -1213,6 +1213,30 @@
       `;
     }
 
+    async function loadInstalledAssetsPreview(p) {
+      const el = document.getElementById('portalInstalledAssetsList');
+      if (!el) return;
+      if (!p || !p.customer_reference) {
+        el.innerHTML = '<div class="text-[11px] text-brand-warm/60">Installed hardware will appear here after the field engineer completes the installation.</div>';
+        return;
+      }
+      try {
+        const resp = await fetch('/api/v1/customers/' + encodeURIComponent(p.customer_reference) + '/assets');
+        if (!resp.ok) return;
+        const data = await resp.json();
+        if (data.job_state !== 'COMPLETED') {
+          el.innerHTML = '<div class="text-[11px] text-brand-warm/60">Installation is in progress (' + (data.job_state || 'PENDING') + '). Installed hardware will appear here after commissioning.</div>';
+          return;
+        }
+        const rows = (data.installed_assets || []).map(a =>
+          `<div class="flex justify-between gap-2 py-1 border-b border-white/5 text-[11px]">
+             <span class="text-brand-warm/70">${a.kind}${a.model ? ' · ' + a.model : ''}${a.type ? ' (' + a.type + ')' : ''}</span>
+             <span class="text-white font-mono">${a.capacity_value ? a.capacity_value + ' ' + (a.capacity_unit || '') : ''}${a.serial ? ' · ' + a.serial : ''}</span>
+           </div>`).join('');
+        el.innerHTML = rows || '<div class="text-[11px] text-brand-warm/60">No assets recorded.</div>';
+      } catch (e) { /* ignore */ }
+    }
+
     function loadCustomerPortal(profileKey) {
       const p = CUSTOMER_PROFILES[profileKey] || CUSTOMER_PROFILES.amina;
       activeProfileKey = profileKey;
@@ -1227,7 +1251,8 @@
       badge.className = 'text-xs px-2.5 py-0.5 rounded-full border font-semibold font-mono ' + p.status_color;
 
       const geoTagSnippet = (p.gps_lat && p.gps_lng) ? ` • 📍 ${p.gps_lat.toFixed(4)}°N, ${p.gps_lng.toFixed(4)}°E` : '';
-      document.getElementById('portalDeviceInfo').textContent = `Device: ${p.device_id} • ${p.location}${geoTagSnippet} • ${p.model}`;
+      const refSnippet = p.customer_reference ? `Ref: ${p.customer_reference} • ` : '';
+      document.getElementById('portalDeviceInfo').textContent = `${refSnippet}Device: ${p.device_id} • ${p.location}${geoTagSnippet} • ${p.model}`;
       document.getElementById('portalDaysLeft').textContent = p.days_left + ' Days';
 
       const headerAddr = document.getElementById('portalHeaderAddress');
@@ -1267,7 +1292,8 @@
         showPortalKycStep(p.contact_confirmed ? 2 : 1);
       }
       if (walletReady) {
-        document.getElementById('pDvaNumber').textContent = p.dva_account || '—';
+        loadInstalledAssetsPreview(p);
+      document.getElementById('pDvaNumber').textContent = p.dva_account || '—';
         document.getElementById('pDvaName').textContent = p.dva_name || ('SkyGrid / ' + (p.name || ''));
       } else {
         document.getElementById('pDvaNumber').textContent = 'Locked — complete KYC';
@@ -1907,6 +1933,7 @@
         if (p) {
           p.kyc_status = 'VERIFIED';
           p.dashboard_state = 'PREVIEW';
+          if (data.customer_reference) p.customer_reference = data.customer_reference;
           p.wallet = data.wallet || null;
           p.dva_account = (data.wallet && data.wallet.account_number) || '';
           p.dva_name = (data.wallet && data.wallet.account_name) || ('SkyGrid / ' + (p.name || ''));

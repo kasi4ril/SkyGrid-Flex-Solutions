@@ -22,6 +22,7 @@ import (
 	"github.com/SkyGrid-Flex-Solutions/growatt-payg-enterprise/backend/internal/adapters/payments"
 	"github.com/SkyGrid-Flex-Solutions/growatt-payg-enterprise/backend/internal/adapters/postgres"
 	"github.com/SkyGrid-Flex-Solutions/growatt-payg-enterprise/backend/internal/adapters/vfs"
+	"github.com/SkyGrid-Flex-Solutions/growatt-payg-enterprise/backend/internal/domain"
 	"github.com/SkyGrid-Flex-Solutions/growatt-payg-enterprise/backend/internal/ports"
 	"github.com/SkyGrid-Flex-Solutions/growatt-payg-enterprise/backend/internal/service"
 	httptransport "github.com/SkyGrid-Flex-Solutions/growatt-payg-enterprise/backend/internal/transport/http"
@@ -112,6 +113,53 @@ func main() {
 	dashboardHandler := handlers.NewCustomerDashboardHandler(vfsManager, vfsRoot, analyticsHandler, customerService, sizingService)
 	growattCloudHandler := handlers.NewGrowattCloudHandler(growattCloudClient)
 	installationHandler := handlers.NewInstallationHandler(installationService)
+	installationRecordService := service.NewInstallationRecordService(customerService)
+	// On a valid installation form submit, commission the device through the
+	// telemetry/VFS layer and link it to the customer (PREVIEW → LIVE).
+	installationRecordService.SetDeviceCommitter(func(rec *domain.InstallationRecord, customerID string) (string, error) {
+		deviceID := rec.CustomerReference
+		if deviceID == "" {
+			deviceID = "DEV-" + rec.ID
+		}
+		// Pull the installed inverter/battery serials from the assets.
+		growattSerial, batterySerial, sealSerial, modelSKU := "", "", "", ""
+		earthing := 0.0
+		for _, a := range rec.Assets {
+			switch a.Kind {
+			case domain.AssetKindInverter:
+				growattSerial = a.Serial
+				if a.Model != "" {
+					modelSKU = a.Model
+				}
+			case domain.AssetKindBattery:
+				batterySerial = a.Serial
+			}
+		}
+		for _, t := range rec.Tests {
+			if t.Code == service.TestEarthingResistance {
+				earthing = t.MeasuredValue
+			}
+			if t.Code == service.TestTamperSeal && t.Notes != "" {
+				sealSerial = t.Notes
+			}
+		}
+		_, _ = telemetryProc.CommissionDevice(service.FieldCommissioningRequest{
+			QuoteID:                  rec.WorkOrderNumber,
+			ContractID:               rec.CustomerReference,
+			DeviceID:                 deviceID,
+			FieldEngineerID:          rec.EngineerID,
+			GrowattSerial:            growattSerial,
+			BatterySerial:            batterySerial,
+			LowerShroudSealSerial:    sealSerial,
+			ModelSKU:                 modelSKU,
+			GPSLat:                   rec.GPSLat,
+			GPSLng:                   rec.GPSLng,
+			EarthingResistanceOhms:   earthing,
+			TamperSwitchVerifiedSeal: earthing > 0 && earthing <= 5.0,
+		})
+		return deviceID, nil
+	})
+	installationFieldHandler := handlers.NewInstallationFieldHandler(installationRecordService, customerService)
 	maintenanceHandler := handlers.NewMaintenanceHandler(maintenanceService)
 	financeHandler := handlers.NewFinanceHandler(financeService)
 	aiAdvisorHandler := handlers.NewAIAdvisorHandler(pythonEngineURL, func(tokenStr string) (string, string, []string, bool) {
@@ -154,6 +202,7 @@ func main() {
 		AIAdvisorHandler:    aiAdvisorHandler,
 		GrowattCloudHandler: growattCloudHandler,
 		InstallationHandler: installationHandler,
+		InstallationField:   installationFieldHandler,
 		MaintenanceHandler:  maintenanceHandler,
 		FinanceHandler:      financeHandler,
 		WebRenderer:         webRenderer,

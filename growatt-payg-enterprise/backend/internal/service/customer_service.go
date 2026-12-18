@@ -85,6 +85,8 @@ type CustomerService struct {
 	verifier      ports.VerificationProvider
 	piiSalt       string
 	now           func() time.Time
+	refGen        *ReferenceGenerator
+	byReference   map[string]string // customer_reference -> customer_id
 }
 
 // NewCustomerService constructs the customer/KYC service.
@@ -97,6 +99,8 @@ func NewCustomerService(paymentEngine ports.PaymentProvider, verifier ports.Veri
 		verifier:      verifier,
 		piiSalt:       "SKYGRID_PII_SALT_2026",
 		now:           func() time.Time { return time.Now().UTC() },
+		refGen:        NewReferenceGenerator(),
+		byReference:   make(map[string]string),
 	}
 }
 
@@ -169,6 +173,21 @@ func (s *CustomerService) GetCustomer(customerID string) (*domain.CustomerProfil
 		return nil, ErrCustomerNotFound
 	}
 	cp := cloneProfile(c)
+	cp.DashboardState = deriveDashboardState(cp)
+	return cp, nil
+}
+
+// GetCustomerByReference looks up a customer by their reference number
+// (e.g. KN-SKG-2026-000001). Used by field engineers and maintenance teams.
+func (s *CustomerService) GetCustomerByReference(ref string) (*domain.CustomerProfile, error) {
+	clean := strings.ToUpper(strings.TrimSpace(ref))
+	s.mu.RLock()
+	defer s.mu.RUnlock()
+	cid, ok := s.byReference[clean]
+	if !ok {
+		return nil, ErrCustomerNotFound
+	}
+	cp := cloneProfile(s.customers[cid])
 	cp.DashboardState = deriveDashboardState(cp)
 	return cp, nil
 }
@@ -383,6 +402,14 @@ func (s *CustomerService) CompleteKYC(ctx context.Context, req LivenessValidatio
 		return nil, ErrCustomerNotFound
 	}
 	c.KYCStatus = domain.KYCStatusVerified
+	if c.CustomerReference == "" {
+		stateForRef := strings.TrimSpace(c.StateOfResidence)
+		if stateForRef == "" {
+			stateForRef = strings.TrimSpace(c.StateRegion)
+		}
+		c.CustomerReference = s.refGen.Next(stateForRef)
+		s.byReference[c.CustomerReference] = c.CustomerID
+	}
 	c.LivenessVerified = true
 	c.LivenessConfidencePct = float64(liveness.Score)
 	c.FaceMatchScore = fm.Score

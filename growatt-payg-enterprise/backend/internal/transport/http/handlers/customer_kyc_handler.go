@@ -221,10 +221,15 @@ func (h *CustomerKYCProfileHandler) HandleCompleteKYC(w http.ResponseWriter, r *
 		return
 	}
 
+	customerRef := ""
+	if p, err := h.customers.GetCustomer(customerID); err == nil {
+		customerRef = p.CustomerReference
+	}
 	writeJSONResponse(w, http.StatusOK, map[string]any{
 		"status":             "success",
 		"message":            result.Message,
 		"customer_id":        result.CustomerID,
+		"customer_reference": customerRef,
 		"kyc_status":         result.KYCStatus,
 		"liveness_verified":  result.LivenessPassed,
 		"face_match_score":   result.FaceMatchScore,
@@ -251,9 +256,10 @@ func (h *CustomerKYCProfileHandler) HandleGetKYCStatus(w http.ResponseWriter, r 
 		return
 	}
 	writeJSONResponse(w, http.StatusOK, map[string]any{
-		"status":          "success",
-		"customer_id":     customerID,
-		"kyc_status":      profile.KYCStatus,
+		"status":             "success",
+		"customer_id":        customerID,
+		"customer_reference": profile.CustomerReference,
+		"kyc_status":         profile.KYCStatus,
 		"contact_confirmed": profile.ContactConfirmed,
 		"liveness_verified": profile.LivenessVerified,
 		"dashboard_state": profile.DashboardState,

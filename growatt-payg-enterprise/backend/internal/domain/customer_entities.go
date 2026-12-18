@@ -46,6 +46,9 @@ type WalletAccount struct {
 type CustomerProfile struct {
 	CustomerID string `json:"customer_id"`
 	UserID     string `json:"user_id"`
+	// CustomerReference is the customer-facing/field-facing unique number issued
+	// at KYC VERIFIED, e.g. KN-SKG-2026-000001 (state code + year + sequence).
+	CustomerReference string `json:"customer_reference,omitempty"`
 
 	// Locked from the verification provider (Bytid): name, DOB, gender.
 	FirstName  string `json:"first_name"`
