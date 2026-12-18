@@ -20,7 +20,7 @@
             <i data-lucide="moon" id="themeIconMoon" class="w-3.5 h-3.5 text-brand-sky"></i>
             <span id="themeLabelText" class="font-medium text-[10px]">Dark Mode</span>
           </button>
-          <button onclick="window.location.href='/signup'" class="text-brand-sky hover:underline font-bold flex items-center gap-1 text-[11px] cursor-pointer">
+          <button onclick="skyOpenAuth('signup')" class="text-brand-sky hover:underline font-bold flex items-center gap-1 text-[11px] cursor-pointer">
             <span>New Customer? Register with NIN &rarr;</span>
           </button>
         </div>
@@ -108,13 +108,13 @@
         <!-- Logged Out State Container -->
         <div id="navActionsLoggedOut" class="flex items-center gap-2">
           <!-- Login Button -->
-          <button onclick="window.location.href='/login'" class="px-3.5 py-2 rounded-xl text-xs font-bold text-brand-amber bg-brand-amber/10 hover:bg-brand-amber/20 border border-brand-amber/30 transition-all focus:ring-2 focus:ring-brand-amber flex items-center gap-1.5 shadow-sm cursor-pointer" title="Sign In to Your Dashboard">
+          <button onclick="skyOpenAuth('login')" class="px-3.5 py-2 rounded-xl text-xs font-bold text-brand-amber bg-brand-amber/10 hover:bg-brand-amber/20 border border-brand-amber/30 transition-all focus:ring-2 focus:ring-brand-amber flex items-center gap-1.5 shadow-sm cursor-pointer" title="Sign In to Your Dashboard">
             <i data-lucide="log-in" class="w-3.5 h-3.5"></i>
             <span>Login</span>
           </button>
 
           <!-- Sign Up Button -->
-          <button onclick="window.location.href='/signup'" class="px-3.5 py-2 rounded-xl text-xs font-bold text-slate-950 bg-gradient-to-r from-brand-sky to-brand-teal hover:from-sky-400 hover:to-teal-400 shadow-md shadow-brand-sky/25 transition-all hover:scale-105 focus:ring-2 focus:ring-brand-sky flex items-center gap-1.5 cursor-pointer">
+          <button onclick="skyOpenAuth('signup')" class="px-3.5 py-2 rounded-xl text-xs font-bold text-slate-950 bg-gradient-to-r from-brand-sky to-brand-teal hover:from-sky-400 hover:to-teal-400 shadow-md shadow-brand-sky/25 transition-all hover:scale-105 focus:ring-2 focus:ring-brand-sky flex items-center gap-1.5 cursor-pointer">
             <i data-lucide="user-plus" class="w-3.5 h-3.5"></i>
             <span>Sign Up</span>
           </button>
@@ -220,14 +220,14 @@
       <div class="pt-3 flex flex-col gap-2">
         <!-- Mobile Logged Out Actions -->
         <div id="mobileNavActionsLoggedOut" class="flex flex-col gap-2">
-          <button onclick="window.location.href='/login'; toggleMobileMenu();" class="w-full py-2.5 px-3 rounded-xl bg-brand-amber/15 border border-brand-amber/35 text-xs font-bold text-brand-amber flex items-center justify-between cursor-pointer">
+          <button onclick="skyOpenAuth('login'); toggleMobileMenu();" class="w-full py-2.5 px-3 rounded-xl bg-brand-amber/15 border border-brand-amber/35 text-xs font-bold text-brand-amber flex items-center justify-between cursor-pointer">
             <span class="flex items-center gap-2">
               <i data-lucide="log-in" class="w-4 h-4"></i>
               <span>Login</span>
             </span>
             <span>&rarr;</span>
           </button>
-          <button onclick="window.location.href='/signup'; toggleMobileMenu();" class="w-full py-2.5 px-3 rounded-xl bg-brand-teal/20 border border-brand-teal/40 text-xs font-bold text-brand-teal flex items-center justify-between cursor-pointer">
+          <button onclick="skyOpenAuth('signup'); toggleMobileMenu();" class="w-full py-2.5 px-3 rounded-xl bg-brand-teal/20 border border-brand-teal/40 text-xs font-bold text-brand-teal flex items-center justify-between cursor-pointer">
             <span>✨ Sign Up (Customer Registration)</span>
             <span>&rarr;</span>
           </button>

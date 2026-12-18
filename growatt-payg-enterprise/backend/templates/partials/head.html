@@ -88,9 +88,9 @@
       if (h === '#admin' || h === '#adminportalmodal' || h === '#admin-command') {
         window.openAdminPortal();
       } else if (h === '#customer' || h === '#signin' || h === '#login' || h === '#customerdashboard') {
-        window.location.href='/login';
+        skyOpenAuth('login');
       } else if (h === '#signup' || h === '#register') {
-        window.location.href='/signup';
+        skyOpenAuth('signup');
       }
     }
     window.addEventListener('hashchange', handleUrlHash);
