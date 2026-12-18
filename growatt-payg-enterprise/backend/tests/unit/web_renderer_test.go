@@ -73,7 +73,7 @@ func TestWebRendererModularRoutes(t *testing.T) {
 			name:           "Signup Page",
 			path:           "/signup",
 			expectedStatus: http.StatusOK,
-			containsText:   "Verify NIN",
+			containsText:   "Send OTP",
 		},
 		{
 			name:           "CSS Stylesheet",

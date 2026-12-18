@@ -7,6 +7,8 @@ import (
 	"net/http/httptest"
 	"testing"
 
+	"github.com/SkyGrid-Flex-Solutions/growatt-payg-enterprise/backend/internal/adapters/bytid"
+	"github.com/SkyGrid-Flex-Solutions/growatt-payg-enterprise/backend/internal/adapters/notifications"
 	"github.com/SkyGrid-Flex-Solutions/growatt-payg-enterprise/backend/internal/domain"
 	"github.com/SkyGrid-Flex-Solutions/growatt-payg-enterprise/backend/internal/service"
 	"github.com/SkyGrid-Flex-Solutions/growatt-payg-enterprise/backend/internal/transport/http/handlers"
@@ -197,8 +199,9 @@ func TestAuth_ForgotPassword_And_Reset(t *testing.T) {
 func TestCustomer_Registration_And_MFALogin(t *testing.T) {
 	h := setupTestHarness(t)
 	calculator := service.NewSizingCalculatorService()
-	signupSvc := service.NewSignupService("development")
-	customers := service.NewCustomerService(nil)
+	verifier := bytid.NewAdapter(bytid.Config{Env: "development"})
+	signupSvc := service.NewSignupService("development", verifier, notifications.NewUnifiedNotifier())
+	customers := service.NewCustomerService(nil, verifier)
 	showroomHandler := handlers.NewPublicShowroomHandler(calculator, h.repo, h.authService, signupSvc, customers)
 
 	custEmail := "fatima.solar@gmail.com"

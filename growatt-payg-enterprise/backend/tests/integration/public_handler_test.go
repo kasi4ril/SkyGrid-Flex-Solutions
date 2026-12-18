@@ -7,6 +7,8 @@ import (
 	"net/http/httptest"
 	"testing"
 
+	"github.com/SkyGrid-Flex-Solutions/growatt-payg-enterprise/backend/internal/adapters/bytid"
+	"github.com/SkyGrid-Flex-Solutions/growatt-payg-enterprise/backend/internal/adapters/notifications"
 	"github.com/SkyGrid-Flex-Solutions/growatt-payg-enterprise/backend/internal/domain"
 	"github.com/SkyGrid-Flex-Solutions/growatt-payg-enterprise/backend/internal/service"
 	"github.com/SkyGrid-Flex-Solutions/growatt-payg-enterprise/backend/internal/transport/http/handlers"
@@ -14,8 +16,9 @@ import (
 
 func TestPublicShowroomHandler_RegisterCustomer(t *testing.T) {
 	calculator := service.NewSizingCalculatorService()
-	customers := service.NewCustomerService(nil)
-	signup := service.NewSignupService("development")
+	verifier := bytid.NewAdapter(bytid.Config{Env: "development"})
+	customers := service.NewCustomerService(nil, verifier)
+	signup := service.NewSignupService("development", verifier, notifications.NewUnifiedNotifier())
 	h := handlers.NewPublicShowroomHandler(calculator, signup, customers)
 
 	// Step 1: NIN lookup + phone OTP dispatch
@@ -99,6 +102,9 @@ func TestPublicShowroomHandler_RegisterCustomer(t *testing.T) {
 	if res["kyc_status"] != string(domain.KYCStatusNotStarted) {
 		t.Errorf("expected kyc_status NOT_STARTED, got %v", res["kyc_status"])
 	}
+	if res["dashboard_state"] != string(domain.DashboardLocked) {
+		t.Errorf("expected dashboard_state LOCKED, got %v", res["dashboard_state"])
+	}
 }
 
 func TestPublicShowroomHandler_RegisterCustomer_RequiresOTP(t *testing.T) {
@@ -125,7 +131,8 @@ func TestPublicShowroomHandler_RegisterCustomer_RequiresOTP(t *testing.T) {
 
 func TestPublicShowroomHandler_VerifyNIN(t *testing.T) {
 	calculator := service.NewSizingCalculatorService()
-	h := handlers.NewPublicShowroomHandler(calculator)
+	verifier := bytid.NewAdapter(bytid.Config{Env: "development"})
+	h := handlers.NewPublicShowroomHandler(calculator, verifier)
 
 	// Test 1: Verify known demo NIN
 	req := httptest.NewRequest(http.MethodGet, "/api/v1/public/verify-nin?nin=11223344556", nil)
@@ -149,6 +156,12 @@ func TestPublicShowroomHandler_VerifyNIN(t *testing.T) {
 	}
 	if res["dob"] != "1988-06-14" {
 		t.Errorf("expected 1988-06-14, got %v", res["dob"])
+	}
+	if _, ok := res["state_region"]; ok {
+		t.Errorf("expected no state_region from the provider (state/LGA are customer-entered), got %v", res["state_region"])
+	}
+	if _, ok := res["lga"]; ok {
+		t.Errorf("expected no lga from the provider, got %v", res["lga"])
 	}
 
 	// Test 2: Invalid length returns 400

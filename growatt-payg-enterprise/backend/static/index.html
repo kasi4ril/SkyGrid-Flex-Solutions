@@ -264,15 +264,9 @@
         
         <div id="navActionsLoggedOut" class="flex items-center gap-2">
           
-          <button onclick="window.location.href='/login'" class="px-3.5 py-2 rounded-xl text-xs font-bold text-brand-amber bg-brand-amber/10 hover:bg-brand-amber/20 border border-brand-amber/30 transition-all focus:ring-2 focus:ring-brand-amber flex items-center gap-1.5 shadow-sm cursor-pointer" title="Existing Users & Staff: Sign In to Your Dashboard">
+          <button onclick="window.location.href='/login'" class="px-3.5 py-2 rounded-xl text-xs font-bold text-brand-amber bg-brand-amber/10 hover:bg-brand-amber/20 border border-brand-amber/30 transition-all focus:ring-2 focus:ring-brand-amber flex items-center gap-1.5 shadow-sm cursor-pointer" title="Sign In to Your Dashboard">
             <i data-lucide="log-in" class="w-3.5 h-3.5"></i>
             <span>Login</span>
-          </button>
-
-          
-          <button type="button" onclick="openStaffSignInModal()" class="px-3 py-2 rounded-xl text-xs font-bold text-slate-300 bg-white/10 hover:bg-white/20 border border-white/15 transition flex items-center gap-1.5 shadow-sm cursor-pointer" title="Staff Portal Sign In & Activation Application">
-            <span>👷</span>
-            <span>Staff Login</span>
           </button>
 
           
@@ -317,10 +311,6 @@
         <button onclick="toggleTheme()" aria-label="Toggle Theme" title="Toggle Theme" class="p-2 rounded-xl bg-white/5 border border-white/10 text-white focus:outline-none cursor-pointer">
           <i data-lucide="sun" class="w-4 h-4 text-brand-amber hidden mobile-theme-sun"></i>
           <i data-lucide="moon" class="w-4 h-4 text-brand-teal mobile-theme-moon"></i>
-        </button>
-        <button onclick="window.location.href='/login'" class="px-2.5 py-1.5 rounded-lg text-xs font-bold text-brand-amber bg-brand-amber/15 border border-brand-amber/30 flex items-center gap-1 cursor-pointer">
-          <i data-lucide="log-in" class="w-3 h-3"></i>
-          <span>Sign In</span>
         </button>
         <button id="mobileMenuBtn" aria-expanded="false" aria-label="Toggle Navigation Menu" class="p-2 rounded-xl bg-white/5 border border-white/10 text-white hover:bg-white/10 focus:outline-none focus:ring-2 focus:ring-brand-amber cursor-pointer">
           <i data-lucide="menu" id="menuOpenIcon" class="w-6 h-6"></i>
@@ -389,19 +379,12 @@
           <button onclick="window.location.href='/login'; toggleMobileMenu();" class="w-full py-2.5 px-3 rounded-xl bg-brand-amber/15 border border-brand-amber/35 text-xs font-bold text-brand-amber flex items-center justify-between cursor-pointer">
             <span class="flex items-center gap-2">
               <i data-lucide="log-in" class="w-4 h-4"></i>
-              <span>Users Sign In (Email &amp; Password)</span>
+              <span>Login</span>
             </span>
             <span>&rarr;</span>
           </button>
           <button onclick="window.location.href='/signup'; toggleMobileMenu();" class="w-full py-2.5 px-3 rounded-xl bg-brand-teal/20 border border-brand-teal/40 text-xs font-bold text-brand-teal flex items-center justify-between cursor-pointer">
             <span>✨ Sign Up (Customer Registration)</span>
-            <span>&rarr;</span>
-          </button>
-          <button onclick="openStaffSignInModal(); toggleMobileMenu();" class="w-full py-2.5 px-3 rounded-xl bg-slate-800 border border-slate-700 text-xs font-bold text-slate-200 flex items-center justify-between cursor-pointer">
-            <span class="flex items-center gap-2">
-              <span>👷</span>
-              <span>Staff Apply &amp; Sign In</span>
-            </span>
             <span>&rarr;</span>
           </button>
         </div>
@@ -3738,6 +3721,9 @@
       <main id="portalContentArea" class="flex-1 overflow-y-auto p-4 sm:p-6 lg:p-8 space-y-6">
 
         
+        <div id="portalDataStateBanner" style="display:none;"></div>
+
+        
         <div id="portalSectionAnalytics" class="space-y-6">
 
           
@@ -4535,36 +4521,98 @@
                   <i data-lucide="shield-alert" class="w-5 h-5"></i>
                 </div>
                 <div>
-                  <h4 class="text-sm font-heading font-extrabold text-white">KYC Verification Required to Unlock Your Wallet</h4>
+                  <h4 class="text-sm font-heading font-extrabold text-white">KYC Verification Required to Unlock Your Wallet &amp; Dashboard</h4>
                   <p class="text-xs text-brand-warm/75 mt-1 leading-relaxed max-w-xl">
-                    Your customer portal is active, but your Dedicated Virtual Account (DVA) has not been created yet.
-                    Complete KYC — including a <strong class="text-white">liveness validation</strong> — to provision your wallet account number.
+                    Complete the 3-step KYC wizard: confirm your contact details, pass the hosted liveness check, then match your live face to your NIN record. Only after KYC is VERIFIED is your Dedicated Virtual Account (DVA) provisioned.
                   </p>
                 </div>
               </div>
               <span class="text-[10px] px-2 py-0.5 rounded bg-amber-500/20 text-amber-300 border border-amber-500/40 font-mono font-bold" id="portalKycStatusBadge">KYC: NOT STARTED</span>
             </div>
 
-            <form id="portalKycForm" onsubmit="handlePortalCompleteKYC(event)" class="grid sm:grid-cols-2 gap-3 text-xs">
+            
+            <div class="grid grid-cols-3 gap-2 text-[10px] font-mono">
+              <div id="kycStepCard1" class="p-2 rounded-xl border border-amber-500/40 bg-amber-500/10 text-center"><span class="block font-bold text-amber-200">1 · Contact Details</span></div>
+              <div id="kycStepCard2" class="p-2 rounded-xl border border-white/10 bg-white/5 text-center opacity-60"><span class="block font-bold text-slate-300">2 · Liveness Check</span></div>
+              <div id="kycStepCard3" class="p-2 rounded-xl border border-white/10 bg-white/5 text-center opacity-60"><span class="block font-bold text-slate-300">3 · Face Match</span></div>
+            </div>
+
+            
+            <form id="portalKycStep1" class="grid sm:grid-cols-2 gap-3 text-xs">
+              <div>
+                <label for="portalKycPhone" class="block text-brand-warm/80 font-semibold mb-1">Most Active Phone Number *</label>
+                <input type="tel" id="portalKycPhone" required placeholder="e.g. 08031234567"
+                  class="w-full bg-black/50 border border-white/15 rounded-xl px-3.5 py-2.5 text-white font-mono focus:border-amber-400 focus:outline-none">
+              </div>
+              <div>
+                <label for="portalKycEmail" class="block text-brand-warm/80 font-semibold mb-1">Email Address *</label>
+                <input type="email" id="portalKycEmail" required placeholder="you@example.com"
+                  class="w-full bg-black/50 border border-white/15 rounded-xl px-3.5 py-2.5 text-white focus:border-amber-400 focus:outline-none">
+              </div>
+              <div>
+                <label for="portalKycState" class="block text-brand-warm/80 font-semibold mb-1">State of Residence *</label>
+                <input type="text" id="portalKycState" required placeholder="e.g. Lagos"
+                  class="w-full bg-black/50 border border-white/15 rounded-xl px-3.5 py-2.5 text-white focus:border-amber-400 focus:outline-none">
+              </div>
+              <div>
+                <label for="portalKycLGA" class="block text-brand-warm/80 font-semibold mb-1">LGA *</label>
+                <input type="text" id="portalKycLGA" required placeholder="e.g. Ikeja"
+                  class="w-full bg-black/50 border border-white/15 rounded-xl px-3.5 py-2.5 text-white focus:border-amber-400 focus:outline-none">
+              </div>
+              <div class="sm:col-span-2">
+                <label for="portalKycAddress" class="block text-brand-warm/80 font-semibold mb-1">Street Address *</label>
+                <input type="text" id="portalKycAddress" required placeholder="House number, street, landmark"
+                  class="w-full bg-black/50 border border-white/15 rounded-xl px-3.5 py-2.5 text-white focus:border-amber-400 focus:outline-none">
+              </div>
+              <div class="sm:col-span-2 flex flex-wrap items-center gap-3">
+                <button type="button" id="portalKycContactBtn" onclick="handlePortalKycContact()"
+                  class="px-5 py-3 rounded-xl text-xs font-heading font-extrabold text-brand-dark bg-brand-amber hover:bg-amber-400 transition shadow-lg shadow-brand-amber/20 cursor-pointer">
+                  Save Contact Details &rarr; Continue
+                </button>
+                <span id="portalKycContactMsg" class="text-[11px] font-mono text-brand-warm/70"></span>
+              </div>
+            </form>
+
+            
+            <div id="portalKycStep2" style="display:none;" class="space-y-3 text-xs">
+              <p class="text-brand-warm/80">Start the hosted liveness check. Complete it in the window that opens, then continue to the face match.</p>
+              <div class="flex flex-wrap items-center gap-3">
+                <button type="button" id="portalKycLivenessBtn" onclick="handlePortalKycStartLiveness()"
+                  class="px-5 py-3 rounded-xl text-xs font-heading font-extrabold text-brand-dark bg-brand-amber hover:bg-amber-400 transition shadow-lg shadow-brand-amber/20 cursor-pointer">
+                  Start Liveness Check
+                </button>
+                <a id="portalKycLivenessLink" href="#" target="_blank" rel="noopener" style="display:none;"
+                   class="px-4 py-2.5 rounded-xl text-xs font-bold text-brand-teal bg-brand-teal/15 border border-brand-teal/40 hover:bg-brand-teal/25">Open Liveness Session &rarr;</a>
+                <span id="portalKycLivenessMsg" class="text-[11px] font-mono text-brand-warm/70"></span>
+              </div>
+              <div id="portalKycLivenessContinueWrap" style="display:none;">
+                <button type="button" onclick="handlePortalKycGoFaceMatch()"
+                  class="px-5 py-3 rounded-xl text-xs font-heading font-extrabold text-brand-dark bg-emerald-400 hover:bg-emerald-300 transition cursor-pointer">
+                  I've completed liveness &rarr; Continue to Face Match
+                </button>
+              </div>
+              <button type="button" onclick="showPortalKycStep(1)" class="text-[11px] text-brand-warm/60 hover:text-white">&larr; Back to contact details</button>
+            </div>
+
+            
+            <form id="portalKycStep3" style="display:none;" class="grid sm:grid-cols-2 gap-3 text-xs" onsubmit="handlePortalKycComplete(event)">
               <div>
                 <label for="portalKycBVN" class="block text-brand-warm/80 font-semibold mb-1">Bank Verification Number (BVN) *</label>
                 <input type="text" id="portalKycBVN" maxlength="11" inputmode="numeric" required placeholder="11-digit BVN"
                   class="w-full bg-black/50 border border-white/15 rounded-xl px-3.5 py-2.5 text-white font-mono focus:border-amber-400 focus:outline-none">
               </div>
               <div class="flex flex-col justify-end">
-                <label class="flex items-start gap-2.5 cursor-pointer text-[11px] text-brand-warm/80">
-                  <input type="checkbox" id="portalKycLiveness" required class="mt-0.5 rounded border-white/30 text-brand-amber focus:ring-amber-400 shrink-0">
-                  <span>
-                    <strong class="text-white">Liveness Validation:</strong> I confirm a live selfie/video liveness check has been passed for this session.
-                  </span>
-                </label>
+                <p class="text-[11px] text-brand-warm/70">Your live face is matched against your NIN record. Approving requires a face match score at or above 80 and vendor-confirmed liveness.</p>
               </div>
               <div class="sm:col-span-2 flex flex-wrap items-center gap-3">
                 <button type="submit" id="portalKycSubmitBtn"
                   class="px-5 py-3 rounded-xl text-xs font-heading font-extrabold text-brand-dark bg-brand-amber hover:bg-amber-400 transition shadow-lg shadow-brand-amber/20 cursor-pointer">
-                  Complete KYC &amp; Provision Wallet
+                  Complete Face Match &amp; Provision Wallet
                 </button>
                 <span id="portalKycFormMsg" class="text-[11px] font-mono text-brand-warm/70"></span>
+              </div>
+              <div class="sm:col-span-2">
+                <button type="button" onclick="showPortalKycStep(2)" class="text-[11px] text-brand-warm/60 hover:text-white">&larr; Back to liveness check</button>
               </div>
             </form>
           </div>

@@ -1252,21 +1252,26 @@
       document.getElementById('pMetricLoad').innerHTML = `${p.load_watts.replace('W', '')} <span class="text-xs font-normal">W</span>`;
       document.getElementById('pMetricTemp').innerHTML = `${p.temp_c.replace('°C', '')} <span class="text-xs font-normal">°C</span>`;
 
-      // Wallet/DVA is gated behind KYC (with liveness). Existing seeded demo
-      // profiles are treated as KYC-verified; new signups start unverified.
+      // Wallet/DVA and dashboard are gated behind KYC (contact → liveness → face-match).
+      // Seeded demo profiles are treated as KYC-verified.
       const walletReady = p.kyc_status === 'VERIFIED' || (p.kyc_status === undefined && !!p.dva_account);
       const kycGate = document.getElementById('portalKycGate');
       const dvaCard = document.getElementById('portalDvaCard');
       if (kycGate) kycGate.style.display = walletReady ? 'none' : 'block';
       if (dvaCard) dvaCard.style.display = walletReady ? 'block' : 'none';
       const kycBadge = document.getElementById('portalKycStatusBadge');
-      if (kycBadge) kycBadge.textContent = 'KYC: ' + (p.kyc_status || 'NOT_STARTED').replace('_', ' ');
+      if (kycBadge) kycBadge.textContent = 'KYC: ' + (p.kyc_status || 'NOT_STARTED').replace(/_/g, ' ');
+      updatePortalDataStateBanner(p);
+      if (!walletReady) {
+        fillPortalKycContact(p);
+        showPortalKycStep(p.contact_confirmed ? 2 : 1);
+      }
       if (walletReady) {
         document.getElementById('pDvaNumber').textContent = p.dva_account || '—';
         document.getElementById('pDvaName').textContent = p.dva_name || ('SkyGrid / ' + (p.name || ''));
       } else {
         document.getElementById('pDvaNumber').textContent = 'Locked — complete KYC';
-        document.getElementById('pDvaName').textContent = 'Provisioned after KYC + liveness';
+        document.getElementById('pDvaName').textContent = 'Provisioned after KYC + face-match';
       }
       document.getElementById('pMonthlyAmount').textContent = p.monthly_ngn || '—';
       document.getElementById('pStsToken').textContent = p.sts_token;
@@ -1778,54 +1783,163 @@
       showToast(`✓ Moniepoint Transfer Confirmed: +30 Days Added (${p.days_left} Days Total). STS Token Issued.`);
     }
 
-    async function handlePortalCompleteKYC(event) {
+    // --- KYC Wizard state (per active profile) ---
+    let portalKycState = { livenessSessionID: '', livenessURL: '' };
+
+    function showPortalKycStep(step) {
+      const s1 = document.getElementById('portalKycStep1');
+      const s2 = document.getElementById('portalKycStep2');
+      const s3 = document.getElementById('portalKycStep3');
+      if (s1) s1.style.display = step === 1 ? 'grid' : 'none';
+      if (s2) s2.style.display = step === 2 ? 'block' : 'none';
+      if (s3) s3.style.display = step === 3 ? 'grid' : 'none';
+      const cards = [document.getElementById('kycStepCard1'), document.getElementById('kycStepCard2'), document.getElementById('kycStepCard3')];
+      cards.forEach((c, i) => {
+        if (!c) return;
+        const active = (i + 1) === step;
+        c.className = 'p-2 rounded-xl border text-center ' + (active ? 'border-amber-500/40 bg-amber-500/10' : 'border-white/10 bg-white/5 opacity-60');
+      });
+    }
+
+    function fillPortalKycContact(p) {
+      const ph = document.getElementById('portalKycPhone');
+      const em = document.getElementById('portalKycEmail');
+      const st = document.getElementById('portalKycState');
+      const lg = document.getElementById('portalKycLGA');
+      const ad = document.getElementById('portalKycAddress');
+      if (ph && !ph.value) ph.value = p.phone || p.active_phone || '';
+      if (em && !em.value) em.value = p.email || '';
+      if (st && !st.value) st.value = p.state_of_residence || '';
+      if (lg && !lg.value) lg.value = p.lga || '';
+      if (ad && !ad.value) ad.value = p.street_address || p.location || '';
+    }
+
+    function portalKycCustomerID() {
+      const p = CUSTOMER_PROFILES[activeProfileKey];
+      return p && p.customer_id ? p.customer_id : '';
+    }
+
+    async function handlePortalKycContact() {
+      const p = CUSTOMER_PROFILES[activeProfileKey];
+      const msgEl = document.getElementById('portalKycContactMsg');
+      const btn = document.getElementById('portalKycContactBtn');
+      const customerID = portalKycCustomerID();
+      const phone = (document.getElementById('portalKycPhone')?.value || '').trim();
+      const email = (document.getElementById('portalKycEmail')?.value || '').trim();
+      const state = (document.getElementById('portalKycState')?.value || '').trim();
+      const lga = (document.getElementById('portalKycLGA')?.value || '').trim();
+      const address = (document.getElementById('portalKycAddress')?.value || '').trim();
+
+      if (!customerID) { if (msgEl) msgEl.textContent = 'KYC requires a registered customer account.'; return; }
+      if (!phone || !email || !state || !lga || !address) {
+        if (msgEl) msgEl.textContent = 'Please complete all contact fields.';
+        return;
+      }
+      if (btn) { btn.disabled = true; btn.textContent = 'Saving…'; }
+      if (msgEl) msgEl.textContent = '';
+      try {
+        const resp = await fetch('/api/v1/customers/' + encodeURIComponent(customerID) + '/kyc/contact', {
+          method: 'POST', headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({ active_phone: phone, email: email, state_of_residence: state, lga: lga, street_address: address })
+        });
+        const data = await resp.json().catch(() => ({}));
+        if (!resp.ok) throw new Error(data.message || data.error || 'Could not save contact details');
+        if (p) { p.active_phone = phone; p.email = email; p.state_of_residence = state; p.lga = lga; p.street_address = address; }
+        showPortalKycStep(2);
+        showToast('✓ Contact details saved. Start the liveness check.');
+      } catch (ex) {
+        if (msgEl) msgEl.textContent = ex.message || 'Could not save contact details.';
+      } finally {
+        if (btn) { btn.disabled = false; btn.textContent = 'Save Contact Details → Continue'; }
+      }
+    }
+
+    async function handlePortalKycStartLiveness() {
+      const msgEl = document.getElementById('portalKycLivenessMsg');
+      const btn = document.getElementById('portalKycLivenessBtn');
+      const link = document.getElementById('portalKycLivenessLink');
+      const cont = document.getElementById('portalKycLivenessContinueWrap');
+      const customerID = portalKycCustomerID();
+      if (!customerID) { if (msgEl) msgEl.textContent = 'KYC requires a registered customer account.'; return; }
+      if (btn) { btn.disabled = true; btn.textContent = 'Starting…'; }
+      if (msgEl) msgEl.textContent = '';
+      try {
+        const resp = await fetch('/api/v1/customers/' + encodeURIComponent(customerID) + '/kyc/liveness/start', {
+          method: 'POST', headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({ redirect_url: window.location.origin + '/#customer-portal' })
+        });
+        const data = await resp.json().catch(() => ({}));
+        if (!resp.ok) throw new Error(data.message || data.error || 'Could not start liveness session');
+        portalKycState.livenessSessionID = data.liveness_session_id || '';
+        portalKycState.livenessURL = data.liveness_url || '';
+        if (msgEl) msgEl.textContent = 'Liveness session ready. Complete it, then continue.';
+        if (link && portalKycState.livenessURL) { link.href = portalKycState.livenessURL; link.style.display = 'inline-block'; }
+        if (cont) cont.style.display = 'block';
+      } catch (ex) {
+        if (msgEl) msgEl.textContent = ex.message || 'Could not start liveness session.';
+      } finally {
+        if (btn) { btn.disabled = false; btn.textContent = 'Start Liveness Check'; }
+      }
+    }
+
+    function handlePortalKycGoFaceMatch() {
+      showPortalKycStep(3);
+    }
+
+    async function handlePortalKycComplete(event) {
       if (event && event.preventDefault) event.preventDefault();
       const p = CUSTOMER_PROFILES[activeProfileKey];
       const msgEl = document.getElementById('portalKycFormMsg');
       const btn = document.getElementById('portalKycSubmitBtn');
       const bvn = (document.getElementById('portalKycBVN')?.value || '').replace(/\D/g, '');
-      const liveness = !!document.getElementById('portalKycLiveness')?.checked;
-
-      if (!p || !p.customer_id) {
-        if (msgEl) msgEl.textContent = 'KYC can only be completed for a registered customer account.';
-        return;
-      }
-      if (bvn.length !== 11 || !liveness) {
-        if (msgEl) msgEl.textContent = 'Enter an 11-digit BVN and confirm the liveness validation.';
-        return;
-      }
-
-      if (btn) { btn.disabled = true; btn.textContent = 'Verifying KYC + Liveness…'; }
+      const customerID = portalKycCustomerID();
+      if (!customerID) { if (msgEl) msgEl.textContent = 'KYC requires a registered customer account.'; return; }
+      if (bvn.length !== 11) { if (msgEl) msgEl.textContent = 'Enter an 11-digit BVN.'; return; }
+      if (btn) { btn.disabled = true; btn.textContent = 'Running liveness check & face match…'; }
       if (msgEl) msgEl.textContent = '';
       try {
-        const resp = await fetch('/api/v1/customers/' + encodeURIComponent(p.customer_id) + '/kyc', {
-          method: 'POST',
-          headers: { 'Content-Type': 'application/json' },
-          body: JSON.stringify({
-            bvn: bvn,
-            liveness_verified: true,
-            liveness_confidence_pct: 98.6,
-            liveness_video_ref: 'LIVE-' + Date.now()
-          })
+        const resp = await fetch('/api/v1/customers/' + encodeURIComponent(customerID) + '/kyc/liveness/complete', {
+          method: 'POST', headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({ bvn: bvn, liveness_session_id: portalKycState.livenessSessionID })
         });
         const data = await resp.json().catch(() => ({}));
         if (!resp.ok) throw new Error(data.message || data.error || 'KYC verification failed');
-        p.kyc_status = 'VERIFIED';
-        p.wallet = data.wallet || null;
-        p.dva_account = (data.wallet && data.wallet.account_number) || p.dva_account || '';
-        p.dva_name = (data.wallet && data.wallet.account_name) || ('SkyGrid / ' + (p.name || ''));
-        // Persist updated profile
-        try {
-          const stored = JSON.parse(localStorage.getItem('skygrid_registered_customers') || '{}');
-          stored[activeProfileKey] = p;
-          localStorage.setItem('skygrid_registered_customers', JSON.stringify(stored));
-        } catch (e) {}
+        if (p) {
+          p.kyc_status = 'VERIFIED';
+          p.dashboard_state = 'PREVIEW';
+          p.wallet = data.wallet || null;
+          p.dva_account = (data.wallet && data.wallet.account_number) || '';
+          p.dva_name = (data.wallet && data.wallet.account_name) || ('SkyGrid / ' + (p.name || ''));
+          try {
+            const stored = JSON.parse(localStorage.getItem('skygrid_registered_customers') || '{}');
+            stored[activeProfileKey] = p;
+            localStorage.setItem('skygrid_registered_customers', JSON.stringify(stored));
+          } catch (e) {}
+        }
+        portalKycState = { livenessSessionID: '', livenessURL: '' };
         loadCustomerPortal(activeProfileKey);
-        showToast('✓ KYC verified with liveness. Wallet virtual account provisioned.');
+        showToast('✓ KYC verified: liveness + face match passed. Wallet provisioned; dashboard preview unlocked.');
       } catch (ex) {
         if (msgEl) msgEl.textContent = ex.message || 'KYC verification failed.';
       } finally {
-        if (btn) { btn.disabled = false; btn.textContent = 'Complete KYC & Provision Wallet'; }
+        if (btn) { btn.disabled = false; btn.textContent = 'Complete Face Match & Provision Wallet'; }
+      }
+    }
+
+    function updatePortalDataStateBanner(p) {
+      const banner = document.getElementById('portalDataStateBanner');
+      if (!banner) return;
+      const state = p.dashboard_state || (p.kyc_status === 'VERIFIED' ? (p.commissioned ? 'LIVE' : 'PREVIEW') : 'LOCKED');
+      if (state === 'PREVIEW') {
+        banner.style.display = 'block';
+        banner.className = 'p-3 rounded-xl bg-amber-500/10 border border-amber-500/40 text-amber-200 text-[11px] font-mono';
+        banner.innerHTML = '📊 <strong>PROJECTED PREVIEW — NOT LIVE DATA.</strong> Figures are estimates derived from your chosen package; live inverter telemetry begins after installation &amp; commissioning.';
+      } else if (state === 'LOCKED') {
+        banner.style.display = 'block';
+        banner.className = 'p-3 rounded-xl bg-rose-500/10 border border-rose-500/40 text-rose-200 text-[11px] font-mono';
+        banner.innerHTML = '🔒 <strong>DASHBOARD LOCKED.</strong> Complete KYC verification to unlock your dashboard and wallet.';
+      } else {
+        banner.style.display = 'none';
       }
     }
 
@@ -3052,6 +3166,8 @@
         temp_c: '36.8 °C',
         customer_id: (apiData && apiData.customer_id) ? apiData.customer_id : ('CUST-NG-' + Math.random().toString(36).substring(2, 10).toUpperCase()),
         kyc_status: (apiData && apiData.kyc_status) ? apiData.kyc_status : 'NOT_STARTED',
+        dashboard_state: (apiData && apiData.dashboard_state) ? apiData.dashboard_state : 'LOCKED',
+        contact_confirmed: false,
         wallet: null,
         wallet_provisioned: false,
         dva_account: '',
@@ -4705,7 +4821,12 @@
     window.fillDevLogin = fillDevLogin;
     window.updateNavbarAuthState = updateNavbarAuthState;
     window.handlePortalSignOut = handlePortalSignOut;
-    window.handlePortalCompleteKYC = handlePortalCompleteKYC;
+    window.handlePortalCompleteKYC = handlePortalKycComplete;
+    window.showPortalKycStep = showPortalKycStep;
+    window.handlePortalKycContact = handlePortalKycContact;
+    window.handlePortalKycStartLiveness = handlePortalKycStartLiveness;
+    window.handlePortalKycGoFaceMatch = handlePortalKycGoFaceMatch;
+    window.handlePortalKycComplete = handlePortalKycComplete;
     window.routeCurrentSessionWorkspace = routeCurrentSessionWorkspace;
     window.handlePortalSignIn = handlePortalSignIn;
     window.autoLoginSuperAdmin = autoLoginSuperAdmin;
